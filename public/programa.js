@@ -19390,16 +19390,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                     gap: 5,
                                   },
                                   children: [
-                                    (0, q.jsx)(`span`, {
-                                      style: {
-                                        fontSize: 12,
-                                        fontWeight: 700,
-                                        color: `var(--ivory)`,
-                                      },
-                                      children: e.test_name
-                                        ? `${e.test_name} `
-                                        : ``,
-                                    }),
+                                    q.jsx(TituloRolagem, { registro: e }),
                                     (0, q.jsx)(`strong`, {
                                       style: {
                                         fontSize: 13,
@@ -19420,15 +19411,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                       },
                                       children: [`(`, (Array.isArray(e.rolls) ? e.rolls : [e.total]).join(` + `), `)`],
                                     }),
-                                    e.character_name &&
-                                      (0, q.jsxs)(`span`, {
-                                        style: {
-                                          fontSize: 11,
-                                          color: `var(--gold-soft)`,
-                                          fontWeight: 600,
-                                        },
-                                        children: [`• `, e.character_name],
-                                      }),
                                   ],
                                 }),
                                 (0, q.jsx)(`span`, {
@@ -21358,16 +21340,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                           gap: 6,
                                         },
                                         children: [
-                                          (0, q.jsx)(`span`, {
-                                            style: {
-                                              fontSize: 13,
-                                              fontWeight: 700,
-                                              color: `var(--ivory)`,
-                                            },
-                                            children: e.test_name
-                                              ? `${e.test_name} `
-                                              : ``,
-                                          }),
+                                          q.jsx(TituloRolagem, { registro: e }),
                                           (0, q.jsx)(`strong`, {
                                             style: {
                                               fontSize: 14,
@@ -21392,17 +21365,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                               `)`,
                                             ],
                                           }),
-                                          e.character_name &&
-                                            (0, q.jsxs)(`small`, {
-                                              style: {
-                                                color: `var(--gold-soft)`,
-                                                fontWeight: 600,
-                                              },
-                                              children: [
-                                                `• `,
-                                                e.character_name,
-                                              ],
-                                            }),
                                         ],
                                       }),
                                       (0, q.jsx)(`small`, {
@@ -48661,5 +48623,19 @@ function CampoDinheiro({ valor, disabled, alterar }) {
       campo.value = novo;
       campo.setSelectionRange(pos, pos);
     },
+  });
+}
+
+function TituloRolagem({ registro }) {
+  const { character_name: nome, test_name: motivo } = registro;
+  if (!nome && !motivo) return null;
+  return q.jsxs("span", {
+    className: "titulo-rolagem",
+    style: { fontSize: 11, fontWeight: 600, color: "var(--gold-soft)", overflowWrap: "anywhere" },
+    children: [
+      nome,
+      nome && motivo ? " • " : null,
+      motivo && q.jsx("span", { style: { color: "#ff7373" }, children: motivo }),
+    ],
   });
 }
