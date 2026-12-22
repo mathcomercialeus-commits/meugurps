@@ -1263,3 +1263,20 @@ textarea.conduta-texto {
 .atlas .atlas-card footer{flex-wrap:wrap}
 .npc-remove{background:transparent;color:#fca5a5;border:1px solid #ef44445c;padding:6px 9px;border-radius:5px;cursor:pointer;font-size:12px}
 .npc-remove:hover,.npc-remove:focus-visible{background:#8b1e2d55}
+.lista-rolagens{display:grid;gap:8px}
+.registro-rolagem{flex:none;padding:10px 12px;background:#0d0e16;border:1px solid #ffffff18;border-radius:7px;overflow-wrap:anywhere}
+.registro-rolagem summary{list-style:none;cursor:pointer}
+.registro-rolagem summary::-webkit-details-marker{display:none}
+.linha-rolagem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;align-items:center}
+.titulo-rolagem,.valor-rolagem{display:grid;gap:3px}
+.titulo-rolagem span{font-size:13px;font-weight:600;line-height:1.25;color:var(--gold-soft)}
+.titulo-rolagem .motivo-rolagem{color:#4169e1}
+.valor-rolagem{text-align:right;font-variant-numeric:tabular-nums}
+.valor-rolagem strong{font-size:18px;line-height:1.1;color:var(--ivory)}
+.valor-rolagem time{font-size:10px;color:var(--muted)}
+.info-rolagem,.detalhe-rolagem{grid-column:1/-1;color:#c9c8d2;font-size:12px}
+.registro-rolagem:is(.success,.critical_success) strong{color:#70dc9e}
+.registro-rolagem:is(.failure,.critical_failure) strong{color:#ff8787}
+.registro-rolagem summary .motivo-rolagem:after{content:" ⌄";color:var(--muted)}
+.registro-rolagem[open] .motivo-rolagem:after{content:" ⌃"}
+.detalhe-rolagem{border-top:1px solid #ffffff20;margin-top:7px;padding-top:7px}

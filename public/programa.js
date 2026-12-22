@@ -14051,7 +14051,10 @@ var Da = {
           detail: g,
           created_at: new Date().toISOString(),
         };
-      if (oa && K) await K.from(`dice_rolls`).insert([y]);
+      if (oa && K) {
+        const {data} = await K.from("dice_rolls").insert([y]);
+        if (data?.[0]?.id) y.id = data[0].id;
+      }
       else {
         let e = Ta();
         (e.unshift(y), Ea(e.slice(0, 50)));
@@ -19359,88 +19362,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       },
                       children: `Nenhuma rolagem registrada ainda nesta sessão.`,
                     })
-                  : o.map((e) => {
-                      let t = e.result_type === `critical_success`,
-                        n = e.result_type === `critical_failure`,
-                        r = e.result_type === `success`;
-                      return (0, q.jsxs)(
-                        `div`,
-                        {
-                          style: {
-                            padding: `8px 10px`,
-                            borderRadius: 6,
-                            background: `rgba(0, 0, 0, 0.4)`,
-                            border: `1px solid ${t ? `rgba(212, 175, 55, 0.5)` : n ? `rgba(239, 68, 68, 0.5)` : r ? `rgba(74, 222, 128, 0.35)` : `rgba(248, 113, 113, 0.3)`}`,
-                          },
-                          children: [
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                display: `flex`,
-                                alignItems: `center`,
-                                justifyContent: `space-between`,
-                                gap: 4,
-                                marginBottom: 2,
-                              },
-                              children: [
-                                (0, q.jsxs)(`div`, {
-                                  style: {
-                                    display: `flex`,
-                                    alignItems: `center`,
-                                    flexWrap: `wrap`,
-                                    gap: 5,
-                                  },
-                                  children: [
-                                    q.jsx(TituloRolagem, { registro: e }),
-                                    (0, q.jsx)(`strong`, {
-                                      style: {
-                                        fontSize: 13,
-                                        color: t
-                                          ? `var(--gold)`
-                                          : n
-                                            ? `var(--ruby)`
-                                            : r
-                                              ? `#4ade80`
-                                              : `#f87171`,
-                                      },
-                                      children: e.total,
-                                    }),
-                                    (0, q.jsxs)(`span`, {
-                                      style: {
-                                        fontSize: 11,
-                                        color: `var(--muted)`,
-                                      },
-                                      children: [`(`, (Array.isArray(e.rolls) ? e.rolls : [e.total]).join(` + `), `)`],
-                                    }),
-                                  ],
-                                }),
-                                (0, q.jsx)(`span`, {
-                                  style: {
-                                    fontSize: 9,
-                                    color: `var(--muted)`,
-                                    whiteSpace: `nowrap`,
-                                  },
-                                  children: new Date(
-                                    e.created_at,
-                                  ).toLocaleTimeString(`pt-BR`, {
-                                    hour: `2-digit`,
-                                    minute: `2-digit`,
-                                  }),
-                                }),
-                              ],
-                            }),
-                            (0, q.jsx)(`div`, {
-                              style: {
-                                fontSize: 11,
-                                color: `#c9c8d2`,
-                                lineHeight: 1.35,
-                              },
-                              children: e.detail,
-                            }),
-                          ],
-                        },
-                        e.id,
-                      );
-                    }),
+                  : o.map(itemRolagem),
             }),
           ],
         }),
@@ -21317,88 +21239,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           children: `Os próximos resultados aparecerão aqui.`,
                         })
                       : (0, q.jsx)(`div`, {
-                          children: n.map((e) => {
-                            let t = e.result_type === `critical_success`,
-                              n = e.result_type === `critical_failure`,
-                              r = e.result_type === `success`;
-                            return (0, q.jsxs)(
-                              `div`,
-                              {
-                                className: `dice-entry`,
-                                style: {
-                                  padding: `10px 12px`,
-                                  borderBottom: `1px solid rgba(246, 243, 232, 0.08)`,
-                                },
-                                children: [
-                                  (0, q.jsxs)(`div`, {
-                                    children: [
-                                      (0, q.jsxs)(`div`, {
-                                        style: {
-                                          display: `flex`,
-                                          alignItems: `center`,
-                                          flexWrap: `wrap`,
-                                          gap: 6,
-                                        },
-                                        children: [
-                                          q.jsx(TituloRolagem, { registro: e }),
-                                          (0, q.jsx)(`strong`, {
-                                            style: {
-                                              fontSize: 14,
-                                              color: t
-                                                ? `var(--gold)`
-                                                : n
-                                                  ? `var(--ruby)`
-                                                  : r
-                                                    ? `#4ade80`
-                                                    : `#f87171`,
-                                            },
-                                            children: e.total,
-                                          }),
-                                          (0, q.jsxs)(`span`, {
-                                            style: {
-                                              fontSize: 12,
-                                              color: `var(--muted)`,
-                                            },
-                                            children: [
-                                              `(`,
-                                              (Array.isArray(e.rolls) ? e.rolls : [e.total]).join(` + `),
-                                              `)`,
-                                            ],
-                                          }),
-                                        ],
-                                      }),
-                                      (0, q.jsx)(`small`, {
-                                        style: {
-                                          color: `#c9c8d2`,
-                                          display: `block`,
-                                          marginTop: 3,
-                                          fontSize: 11,
-                                          lineHeight: 1.4,
-                                        },
-                                        children: e.detail,
-                                      }),
-                                    ],
-                                  }),
-                                  (0, q.jsx)(`span`, {
-                                    style: {
-                                      fontSize: 10,
-                                      color: `var(--muted)`,
-                                      whiteSpace: `nowrap`,
-                                      alignSelf: `flex-start`,
-                                      marginTop: 2,
-                                    },
-                                    children: new Date(
-                                      e.created_at,
-                                    ).toLocaleTimeString(`pt-BR`, {
-                                      hour: `2-digit`,
-                                      minute: `2-digit`,
-                                    }),
-                                  }),
-                                ],
-                              },
-                              e.id,
-                            );
-                          }),
+                          className: "lista-rolagens", children: n.map(itemRolagem),
                         }),
                 }),
               ],
@@ -48626,16 +48467,41 @@ function CampoDinheiro({ valor, disabled, alterar }) {
   });
 }
 
-function TituloRolagem({ registro }) {
-  const { character_name: nome, test_name: motivo } = registro;
-  if (!nome && !motivo) return null;
-  return q.jsxs("span", {
-    className: "titulo-rolagem",
-    style: { fontSize: 11, fontWeight: 600, color: "var(--gold-soft)", overflowWrap: "anywhere" },
-    children: [
-      nome,
-      nome && motivo ? " • " : null,
-      motivo && q.jsx("span", { style: { color: "#4169E1" }, children: motivo }),
-    ],
-  });
+function itemRolagem(r) {
+  const tipo = r.dice_type || "";
+  const grupo = tipo.includes("#");
+  const teste = r.target_nh != null && !r.is_damage;
+  const percentual = !teste && !r.is_damage && tipo === "1d100";
+  const titulo = r.test_name || (r.is_damage ? "Dano" : "Rolagem");
+  const resultado = {
+    success: "Sucesso", failure: "Falha",
+    critical_success: "Sucesso decisivo", critical_failure: "Falha crítica",
+  }[r.result_type];
+  const margem = r.target_nh - r.total;
+  const valor = r.total + (percentual ? "%" : r.is_damage ? " pts" : "");
+  const dados = Array.isArray(r.rolls) ? r.rolls : [];
+  const info = [];
+  const formula = titulo.match(/\(([^()]*)\)\s*$/)?.[1].toLowerCase().replace(/\s/g, "").replace(/d(?=[+-]|$)/, "d6");
+  if (tipo && formula !== tipo.toLowerCase()) info.push(tipo);
+  if (teste) info.push("NH " + r.target_nh);
+  if (teste && !grupo && resultado) info.push(resultado, "Margem " + (margem > 0 ? "+" : "") + margem);
+  const detalhe = grupo ? r.detail : dados.length > 1 || r.modifier
+    ? "Dados: " + dados.join(" + ") + (r.modifier ? " · Ajuste " + (r.modifier > 0 ? "+" : "") + r.modifier : "")
+    : "";
+  const resumo = q.jsxs("div", {className:"linha-rolagem",children:[
+    q.jsxs("div",{className:"titulo-rolagem",children:[
+      r.character_name && q.jsx("span",{children:r.character_name}),
+      q.jsx("span",{className:"motivo-rolagem",children:titulo}),
+    ]}),
+    q.jsxs("div",{className:"valor-rolagem",children:[
+      q.jsx("strong",{children:valor}),
+      q.jsx("time",{children:new Date(r.created_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})})
+    ]}),
+    info.length > 0 && q.jsx("div",{className:"info-rolagem",children:info.join(" · ")})
+  ]});
+  const classe = "registro-rolagem " + (teste && !grupo ? r.result_type : "");
+  return detalhe ? q.jsxs("details",{className:classe,children:[
+    q.jsx("summary",{title:"Ver dados da rolagem",children:resumo}),
+    q.jsx("div",{className:"detalhe-rolagem",children:detalhe})
+  ]},r.id) : q.jsx("div",{className:classe,children:resumo},r.id);
 }
