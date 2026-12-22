@@ -19213,7 +19213,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 }),
               ],
             }),
-            (0, q.jsxs)(`div`, {
+            i && (0, q.jsxs)(`div`, {
               style: {
                 padding: `10px 12px`,
                 borderBottom: `1px solid rgba(212, 175, 55, 0.14)`,
@@ -48582,7 +48582,7 @@ var Gg = ({ request: e, onClose: t }) => {
           },
           showToast: D,
         }),
-        R && q.jsx(HistoricoMesa,{rolls:g,clear:ne,roll:re,notify:D}),
+        R && q.jsx(HistoricoMesa,{rolls:g,clear:ne}),
         (0, q.jsx)(Kg, { isMaster: R }),
         (0, q.jsx)(`div`, {
           className: `toast ${y ? `is-visible` : ``}`,
