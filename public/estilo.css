@@ -1260,3 +1260,6 @@ textarea.conduta-texto {
 .mesa-history>div{flex-shrink:0}
 .mesa-history[inert]{visibility:hidden}
 @media(max-height:500px){.mesa-history{bottom:5px!important;top:5px!important;z-index:990!important}}
+.atlas .atlas-card footer{flex-wrap:wrap}
+.npc-remove{background:transparent;color:#fca5a5;border:1px solid #ef44445c;padding:6px 9px;border-radius:5px;cursor:pointer;font-size:12px}
+.npc-remove:hover,.npc-remove:focus-visible{background:#8b1e2d55}

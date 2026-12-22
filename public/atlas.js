@@ -13,6 +13,7 @@ export function Atlas({
   filters,
   setFilters,
   open,
+  remove,
   create,
   changed,
 }) {
@@ -467,6 +468,7 @@ export function Atlas({
                       () => show("move", { entry: c }),
                       "atlas-link",
                     ),
+                    btn("Excluir", () => remove(c.id), "npc-remove"),
                   ),
                 ),
               ),

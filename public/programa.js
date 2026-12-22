@@ -13912,8 +13912,9 @@ var Da = {
     },
     async deleteCharacter(e) {
       if (oa && K) {
-        let { error: t } = await K.from(`characters`).delete().eq(`id`, e);
-        return !t;
+        const {data, error} = await K.from("characters").delete().eq("id", e);
+        if (error) throw error;
+        return data?.[0]?.id === e;
       }
       return (Sa(xa().filter((t) => t.id !== e)), !0);
     },
@@ -19479,6 +19480,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
     onNavigate: l,
     onToggleLock: u,
     onCreateNPC: d,
+    deleteNPC,
     onOpenDice3D: f,
     auditLogs: p,
     onFilterLogs: m,
@@ -20045,7 +20047,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                     }),
                                     (0, q.jsxs)(`div`, {
                                       style: {
-                                        display: `flex`,
+                                        flexWrap:"wrap", justifyContent:"flex-end", maxWidth:"58%", display: `flex`,
                                         alignItems: `center`,
                                         gap: 6,
                                       },
@@ -20092,6 +20094,10 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             (c(e), l(`ficha`));
                                           },
                                           children: `Abrir`,
+                                        }),
+                                      q.jsx("button", {
+                                          type: "button", className:"npc-remove",
+                                          onClick:()=>deleteNPC(e.id),children:"Excluir"
                                         }),
                                       ],
                                     }),
@@ -48009,19 +48015,21 @@ var Gg = ({ request: e, onClose: t }) => {
           throw (D(`Erro ao salvar ficha: ${e.message || e}`), e);
         }
       },
-      j = async (e) => {
-        if (
-          window.confirm(
-            `Deseja realmente dissipar este avatar dos seis mundos?`,
-          )
-        )
-          try {
-            await Da.deleteCharacter(e);
-            let t = n.filter((t) => t.id !== e);
-            (r(t), l(t[0] || null), D(`Avatar excluído com sucesso.`));
-          } catch (e) {
-            D(`Erro ao excluir: ${e.message || e}`);
-          }
+      j = async (id) => {
+        const entry = n.find(row => row.id === id);
+        if (!entry) return;
+        const name = entry.data?.identification?.name || "Sem nome";
+        const kind = entry.monster ? "monstro" : fichaNaoJogavel(entry) ? "NPC" : "personagem";
+        if (!window.confirm(`Excluir a ficha de ${kind} “${name}” permanentemente? Esta ação não pode ser desfeita.`)) return;
+        try {
+          if (!await Da.deleteCharacter(id)) throw Error("Ficha não encontrada ou sem permissão.");
+          r(rows => rows.filter(row => row.id !== id));
+          l(current => current?.id === id ? null : current);
+          h(logs => logs.filter(log => log.character_id !== id));
+          D(`Ficha de “${name}” excluída.`);
+        } catch (error) {
+          D(`Erro ao excluir: ${error.message || error}`);
+        }
       },
       ee = async (e, t) => {
         try {
@@ -48476,7 +48484,7 @@ var Gg = ({ request: e, onClose: t }) => {
                 isMaster: R,
               }),
             e==="atlas" && R && q.jsx(Atlas,{
-              react:_, characters:n, campaigns:i, filters:atlasFilters, setFilters:setAtlasFilters,
+              react:_, remove:j, characters:n, campaigns:i, filters:atlasFilters, setFilters:setAtlasFilters,
               open:entry=>{l(entry);t("ficha");window.scrollTo(0,0)},
               changed:patch=>{
                 const apply=entry=>entry?.id===patch.id?{...entry,...patch}:entry
@@ -48522,6 +48530,7 @@ var Gg = ({ request: e, onClose: t }) => {
                     onNavigate: t,
                     onToggleLock: ee,
                     onCreateNPC: M,
+                    deleteNPC:j,
                     onOpenDice3D: re,
                     auditLogs: m,
                     onFilterLogs: async (e) => {
