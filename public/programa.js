@@ -1,3 +1,4 @@
+import {eCorrida, nhCorrida, movimento, controlesCombate, fatoresCarga} from "./movimento.mjs";
 import {ajustarConduta, calcularFicha, camposSociais, campoMagia} from "./ficha-social.mjs";
 import {tabelasMestre} from "./tabelas-mestre.js";
 import {api as K, channel as la} from "./api.js";
@@ -12678,31 +12679,7 @@ function Ui(e) {
     bal: `${a}D${[`+2`, `-1`, `+0`, `+1`, `+2`][r]}`,
   };
 }
-function Wi(e, t) {
-  return (e + t) / 4;
-}
-function Gi(e, t) {
-  let n = t,
-    r = t * 2,
-    i = t * 3,
-    a = t * 6,
-    o = t * 10;
-  return e <= n
-    ? { level: 0, name: `Nenhuma`, maxWeight: n, penalty: 0 }
-    : e <= r
-      ? { level: 1, name: `Leve`, maxWeight: r, penalty: 1 }
-      : e <= i
-        ? { level: 2, name: `Média`, maxWeight: i, penalty: 2 }
-        : e <= a
-          ? { level: 3, name: `Pesada`, maxWeight: a, penalty: 3 }
-          : { level: 4, name: `Muito Pesada`, maxWeight: o, penalty: 4 };
-}
-function Ki(e, t) {
-  return Math.max(1, Math.floor(e) - t);
-}
-function qi(e) {
-  return e;
-}
+
 function Ji(e, t, n, r, i = 0) {
   if (r <= 0) return 0;
   let a = 0;
@@ -12997,7 +12974,7 @@ var ua = [
         combat: {
           hp: 12,
           fatiguePhysical: 11,
-          fatigueMystic: 15,
+
           rd: 2,
           speedMod: 0,
           moveMod: 0,
@@ -15086,21 +15063,9 @@ var Da = {
       w = b?.iq?.val ?? 10,
       T = b?.ht?.val ?? 10,
       E = b?.will?.val ?? 10,
-      D = Wi(C, T),
-      O = x?.speedMod ?? 0,
-      k = Math.max(0, D + O),
-      A = v?.equipment || [],
+      resumoMovimento = movimento(v || {}, Ji),
       j = v?.armory || [],
-      ee =
-        A.reduce(
-          (e, t) => e + (Number(t.weight) || 0) * (Number(t.quantity) || 1),
-          0,
-        ) + j.reduce((e, t) => e + (Number(t.weight) || 0), 0),
-      M = Gi(ee, S),
-      N = x?.moveMod ?? 0,
-      P = Ki(k, M.penalty) + N,
-      F = x?.defenseBonus ?? 0,
-      I = qi(P) + F,
+      {peso: ee, velocidade: k, deslocamento: P, esquiva: I} = resumoMovimento,
       te = j
         .filter((e) => e.type === `armor` && e.inUse)
         .reduce((e, t) => e + (Number(t.rd) || 0), 0),
@@ -15303,7 +15268,7 @@ var Da = {
                           className: `metric vitality`,
                           children: [
                             (0, q.jsx)(`span`, { children: `Pontos de vida` }),
-                            (0, q.jsx)(`b`, { children: x?.hp ?? 10 }),
+                            (0, q.jsx)(`b`, { children: [x?.hp ?? T, x?.hpTemporary ? " (+" + x.hpTemporary + ")" : ""] }),
                           ],
                         }),
                         (0, q.jsxs)(`div`, {
@@ -15311,7 +15276,7 @@ var Da = {
                           children: [
                             (0, q.jsx)(`span`, { children: `Fadiga` }),
                             (0, q.jsx)(`b`, {
-                              children: x?.fatiguePhysical ?? 10,
+                              children: [x?.fatiguePhysical ?? S, x?.fatigueTemporary ? " (+" + x.fatigueTemporary + ")" : ""],
                             }),
                           ],
                         }),
@@ -15954,24 +15919,11 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ie = Vi(ne),
       ae = Hi(re, te),
       oe = L + R + z + ie + ae,
-      se = Wi(I, ne),
-      ce = c.combat?.speedMod ?? 0,
-      le = Math.max(0, se + ce),
+      dadosMovimento = movimento(c, Ji),
+      {velocidade: le, peso: de, carga: fe, deslocamento: me, esquiva: ge} = dadosMovimento,
+      camposCombate = controlesCombate(_.createElement, c.combat, dadosMovimento, N("combat"), D),
       ue = c.armory || [],
-      de =
-        (c.equipment || []).reduce(
-          (e, t) => e + (Number(t.weight) || 0) * (Number(t.quantity) || 1),
-          0,
-        ) +
-        ue.reduce(
-          (e, t) => e + (Number(t.weight) || 0) * (Number(t.quantity) || 1),
-          0,
-        ),
-      fe = Gi(de, F),
-      pe = c.combat?.moveMod ?? 0,
-      me = Ki(le, fe.penalty) + pe,
-      he = c.combat?.defenseBonus ?? 0,
-      ge = qi(me) + he;
+      he = c.combat?.defenseBonus ?? 0;
     ((Number(c.combat?.block) || 0) + he,
       (Number(c.combat?.parryWeapon) || 0) + he);
     let _e = ue
@@ -16798,121 +16750,11 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`div`, {
                       style: {
                         display: `grid`,
-                        gridTemplateColumns: `repeat(auto-fit, minmax(130px, 1fr))`,
+                        gridTemplateColumns: "repeat(2,minmax(0,1fr))",
                         gap: 10,
                       },
                       children: [
-                        (0, q.jsxs)(`div`, {
-                          className: `metric vitality`,
-                          style: {
-                            display: `flex`,
-                            flexDirection: `column`,
-                            alignItems: `center`,
-                          },
-                          children: [
-                            (0, q.jsx)(`span`, { children: `PV (Vida)` }),
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.combat?.hp ?? ne,
-                              disabled: N(`combat`),
-                              onChange: (e) =>
-                                D(`combat.hp`, Number(e.target.value)),
-                              style: {
-                                fontSize: 18,
-                                fontWeight: 700,
-                                padding: 4,
-                                textAlign: `center`,
-                                width: `100%`,
-                              },
-                            }),
-                            (0, q.jsxs)(`button`, {
-                              type: `button`,
-                              className: `action-btn-roll combat-roll-btn`,
-                              onClick: () =>
-                                i(`Teste de Choque / PV`, c.combat?.hp ?? ne),
-                              title: `Rolar 3d6 teste de Choque contra HT/PV (${c.combat?.hp ?? ne})`,
-                              children: [(0, q.jsx)(qa, { size: 11 }), ` 3d6`],
-                            }),
-                          ],
-                        }),
-                        (0, q.jsxs)(`div`, {
-                          className: `metric fatigue`,
-                          style: {
-                            display: `flex`,
-                            flexDirection: `column`,
-                            alignItems: `center`,
-                          },
-                          children: [
-                            (0, q.jsx)(`span`, { children: `Fadiga Física` }),
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.combat?.fatiguePhysical ?? F,
-                              disabled: N(`combat`),
-                              onChange: (e) =>
-                                D(
-                                  `combat.fatiguePhysical`,
-                                  Number(e.target.value),
-                                ),
-                              style: {
-                                fontSize: 18,
-                                fontWeight: 700,
-                                padding: 4,
-                                textAlign: `center`,
-                                width: `100%`,
-                              },
-                            }),
-                            (0, q.jsxs)(`button`, {
-                              type: `button`,
-                              className: `action-btn-roll combat-roll-btn`,
-                              onClick: () =>
-                                i(
-                                  `Teste de Fadiga Física`,
-                                  c.combat?.fatiguePhysical ?? F,
-                                ),
-                              title: `Rolar 3d6 teste de Fadiga contra (${c.combat?.fatiguePhysical ?? F})`,
-                              children: [(0, q.jsx)(qa, { size: 11 }), ` 3d6`],
-                            }),
-                          ],
-                        }),
-                        (0, q.jsxs)(`div`, {
-                          className: `metric arcane`,
-                          style: {
-                            display: `flex`,
-                            flexDirection: `column`,
-                            alignItems: `center`,
-                          },
-                          children: [
-                            (0, q.jsx)(`span`, { children: `Fadiga Mística` }),
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.combat?.fatigueMystic ?? 0,
-                              disabled: N(`combat`),
-                              onChange: (e) =>
-                                D(
-                                  `combat.fatigueMystic`,
-                                  Number(e.target.value),
-                                ),
-                              style: {
-                                fontSize: 18,
-                                fontWeight: 700,
-                                padding: 4,
-                                textAlign: `center`,
-                                width: `100%`,
-                              },
-                            }),
-                            (0, q.jsxs)(`button`, {
-                              type: `button`,
-                              className: `action-btn-roll combat-roll-btn`,
-                              onClick: () =>
-                                i(
-                                  `Teste de Fadiga Mística`,
-                                  (c.combat?.fatigueMystic ?? 0) || te,
-                                ),
-                              title: `Rolar 3d6 teste de Fadiga Mística`,
-                              children: [(0, q.jsx)(qa, { size: 11 }), ` 3d6`],
-                            }),
-                          ],
-                        }),
+                        camposCombate.recursos,
                         (0, q.jsxs)(`div`, {
                           className: `metric`,
                           children: [
@@ -16999,6 +16841,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                             (0, q.jsxs)(`button`, {
                               type: `button`,
+                              disabled: ge <= 0,
                               className: `action-btn-roll combat-roll-btn`,
                               onClick: () => i(`Defesa Ativa: Esquiva`, ge),
                               title: `Rolar 3d6 contra Esquiva (${ge})`,
@@ -17388,8 +17231,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                   },
                                   children: [
                                     fe.name,
-                                    ` (-`,
-                                    fe.penalty,
+                                    ` (`,
+                                    -fe.penalty,
                                     ` Deslocamento)`,
                                   ],
                                 }),
@@ -17426,7 +17269,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                                 (0, q.jsxs)(`div`, {
                                   style: { fontWeight: 600 },
-                                  children: [`≤ `, F, ` kg`],
+                                  children: ["≤ ", F * fatoresCarga[0], " kg"],
                                 }),
                               ],
                             }),
@@ -17450,7 +17293,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                                 (0, q.jsxs)(`div`, {
                                   style: { fontWeight: 600 },
-                                  children: [`≤ `, F * 2, ` kg`],
+                                  children: ["≤ ", F * fatoresCarga[1], " kg"],
                                 }),
                               ],
                             }),
@@ -17474,7 +17317,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                                 (0, q.jsxs)(`div`, {
                                   style: { fontWeight: 600 },
-                                  children: [`≤ `, F * 4, ` kg`],
+                                  children: ["≤ ", F * fatoresCarga[2], " kg"],
                                 }),
                               ],
                             }),
@@ -17498,7 +17341,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                                 (0, q.jsxs)(`div`, {
                                   style: { fontWeight: 600 },
-                                  children: [`≤ `, F * 8, ` kg`],
+                                  children: ["≤ ", F * fatoresCarga[3], " kg"],
                                 }),
                               ],
                             }),
@@ -17522,7 +17365,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                                 (0, q.jsxs)(`div`, {
                                   style: { fontWeight: 600 },
-                                  children: [`≤ `, F * 12, ` kg`],
+                                  children: ["≤ ", F * fatoresCarga[4], " kg"],
                                 }),
                               ],
                             }),
@@ -17530,6 +17373,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         }),
                       ],
                     }),
+                    camposCombate.ajustes,
                   ],
                 }),
                 (0, q.jsxs)(`article`, {
@@ -17739,7 +17583,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             let n =
                                 e.attribute ||
                                 (e.type === `physical` ? `dx` : `iq`),
-                              r = Ji(
+                              r = eCorrida(e) ? nhCorrida(e,ne,Ji) : Ji(
                                 Ee[n] ?? 10,
                                 e.type || `mental`,
                                 e.difficulty || `medium`,
