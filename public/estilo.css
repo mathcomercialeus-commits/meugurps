@@ -1333,3 +1333,56 @@ textarea.conduta-texto {
  .ficha-abas .sheet-item-title{flex-basis:100%}
  .ficha-abas .sheet-param-group{max-width:100%}
 }
+
+/* Ficha em telas largas */
+@media(min-width:1200px) and (min-height:700px){
+ .main-content:has(>.ficha-abas){max-width:1920px;padding:8px 42px 10px 18px;display:flex;flex-direction:column;height:100dvh}
+ .main-content:has(>.ficha-abas) .topbar{padding-bottom:6px}
+ .ficha-abas.is-visible{display:flex;flex-direction:column;flex:1;min-height:0;padding:0}
+ .ficha-abas .page-heading{padding:8px 0}
+ .ficha-abas .page-heading h1{font-size:23px;margin:0 0 2px}
+ .ficha-nav{margin-bottom:10px;padding:3px}
+ .ficha-nav button{padding:8px}
+ .ficha-paineis{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);align-items:stretch;gap:10px}
+ .ficha-bloco{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#806936 #14141c;border-radius:9px}
+ .ficha-abas .panel{padding:14px;min-height:100%;margin:0}
+ .ficha-abas .panel-title{padding-bottom:8px;margin-bottom:10px}
+ .ficha-paineis[data-aba="Perfil"]{grid-template-columns:1fr 1.35fr 1.07fr;grid-template-rows:46% 1fr;grid-template-areas:"foto dados social" "xp des social"}
+ .bloco-retrato{grid-area:foto}
+ .bloco-origem{grid-area:dados}
+ .bloco-social{grid-area:social}
+ .bloco-pontos{grid-area:xp}
+ .ficha-paineis .bloco-desvantagens{grid-area:des}
+ .bloco-retrato article{display:flex;flex-direction:column;height:100%;padding:0!important}
+ .ficha-abas .bloco-retrato .portrait-box{aspect-ratio:auto;flex:1;min-height:130px}
+ .bloco-retrato .portrait-box img{object-position:center 34%}
+ .bloco-retrato article>div:last-child{padding:7px!important}
+ .ficha-abas :is(.bloco-social,.bloco-origem) :is(input,select,textarea){padding:6px 8px;font-size:14px}
+ .ficha-abas .bloco-origem label{margin-top:7px}
+ .ficha-abas .bloco-origem textarea{min-height:46px;height:54px}
+ .ficha-abas .bloco-pontos .resgate-xp .button{margin-top:6px;padding:7px}
+ .bloco-pontos article>div>div{margin-top:5px!important;padding-top:5px!important;gap:4px!important}
+ .bloco-pontos .resgate-xp{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+ .bloco-pontos .resgate-xp>:not(.xp-info){grid-column:1/-1}
+ .bloco-pontos .resgate-xp>.xp-info{font-size:13px;flex-wrap:wrap}
+ .bloco-pontos .resgate-xp>div{margin:0!important;padding:2px 0!important}
+ .ficha-paineis[data-aba="Combate"]{grid-template-columns:1.6fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1.55fr);grid-template-areas:"at ma" "co ma" "co ar"}
+ .bloco-atributos{grid-area:at}
+ .ficha-abas .bloco-atributos .attribute-editor{gap:7px;margin:6px 0}
+ .ficha-abas .bloco-atributos input{padding:4px}
+ .bloco-combate{grid-area:co}
+ .bloco-manobras{grid-area:ma}
+ .bloco-armaria{grid-area:ar}
+ .ficha-paineis[data-aba="Perícias e Vantagens"]{grid-template-columns:1.2fr 1fr}
+ .ficha-abas .bloco-conduta textarea{min-height:58px;height:calc((100dvh - 385px) / 4)}
+ .ficha-abas .bloco-notas textarea{min-height:0;height:calc(100dvh - 260px)}
+ body:has(.ficha-abas) aside[aria-label="Cronômetro da Sessão"]{bottom:auto!important;right:390px!important;top:33px;transform:scale(.85);transform-origin:top right}
+}
+@media(min-width:1200px) and (min-height:700px) and (max-height:840px){
+ .ficha-abas .panel{padding:10px}
+ .ficha-abas .panel-title{margin-bottom:6px;padding-bottom:5px}
+ .ficha-abas .bloco-origem label,.ficha-abas .social-fields label{margin-top:4px}
+ .ficha-abas .social-total{margin-top:8px;padding-top:7px}
+ .ficha-abas .bloco-origem textarea{height:46px}
+ .ficha-abas .bloco-pontos .xp-info{flex-direction:column;align-items:start}
+}
