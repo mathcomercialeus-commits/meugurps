@@ -48,24 +48,28 @@ const aparencias = [
     "Hediondo",
     -20,
     "−4 na reação de quem o vê, salvo criaturas totalmente alienígenas.",
+    [-4],
   ],
   [
     "Muito feio",
     -10,
     "−2 na reação de quem o vê, salvo criaturas totalmente alienígenas.",
+    [-2],
   ],
-  ["Feio", -5, "−1 na reação da própria raça."],
-  ["Comum", 0, "Sem modificador de reação."],
-  ["Atraente", 5, "+1 na reação da própria raça."],
+  ["Feio", -5, "−1 na reação da própria raça.", [-1]],
+  ["Comum", 0, "Sem modificador de reação.", [0]],
+  ["Atraente", 5, "+1 na reação da própria raça.", [1]],
   [
     "Bonito",
     15,
     "+2 para o mesmo sexo e +4 para o sexo oposto em raças iguais ou semelhantes.",
+    [2, 4],
   ],
   [
     "Muito bonito",
     25,
     "+2 para o mesmo sexo e +6 para o sexo oposto em raças iguais ou semelhantes.",
+    [2, 6],
   ],
 ];
 const custosMagia = [0, 15, 25, 35];
@@ -122,6 +126,23 @@ export function calcularFicha(c) {
   const reputacao = Number.isInteger(r.reputationRank)
     ? Math.max(-4, Math.min(4, r.reputationRank)) * 5
     : legado;
+  // O alcance e a frequência das fichas antigas afetam o custo, não o nível.
+  const antigo =
+    !Number.isInteger(r.reputationRank) &&
+    (r.reputationPoints != null || r.reputationLevel != null);
+  const nivelRep = !antigo
+    ? reputacao / 5
+    : r.reputationLevel != null
+      ? mod
+      : reputacao % 5 === 0 && Math.abs(reputacao) <= 20
+        ? reputacao / 5
+        : null;
+  const base =
+    (status.includes(posicao) ? posicao[0] : 0) +
+    carisma +
+    (voz ? 2 : 0) +
+    (nivelRep ?? 0);
+  const reacao = (aparencia[3] || [0]).map((valor) => base + valor);
   const social =
     aparencia[1] + posicao[1] + carisma * 5 + (voz ? 10 : 0) + reputacao;
   const magery = nivel(c.identification?.magery, 3);
@@ -132,6 +153,9 @@ export function calcularFicha(c) {
     carisma,
     voz,
     reputacao,
+    nivelRep,
+    antigo,
+    reacao,
     social,
     magery,
     magia: custosMagia[magery],
@@ -231,10 +255,18 @@ export function camposSociais(h, f, disabled, update) {
     select(
       "reputationRank",
       "Reputação",
-      reputacao / 5,
+      f.antigo && f.nivelRep * 5 !== reputacao ? "antiga" : f.nivelRep,
       [
-        ...(reputacao % 5 || Math.abs(reputacao) > 20
-          ? [[reputacao / 5, "Valor anterior · " + pts(reputacao)]]
+        ...(f.antigo && f.nivelRep * 5 !== reputacao
+          ? [
+              [
+                "antiga",
+                (f.nivelRep == null ? "Nível indefinido" : sinal(f.nivelRep)) +
+                  " · " +
+                  pts(reputacao) +
+                  " (anterior)",
+              ],
+            ]
           : []),
         ...Array.from({ length: 9 }, (_, index) => {
           const rank = index - 4;
@@ -247,10 +279,22 @@ export function camposSociais(h, f, disabled, update) {
       "div",
       { className: "social-total" },
       "Total social",
+      h("strong", null, f.reacao.map(sinal).join(" ou ")),
+    ),
+    f.reacao.length === 2 &&
+      hint("Primeiro valor para o mesmo sexo e segundo para o sexo oposto."),
+    f.nivelRep == null &&
+      hint(
+        "O custo antigo foi mantido. Escolha um nível para incluir a reputação na reação.",
+      ),
+    h(
+      "div",
+      { className: "social-total social-cost" },
+      "Custo na ficha",
       h("strong", null, pts(social)),
     ),
     hint(
-      "Esses custos e a Aptidão Mágica já entram no saldo. Evite repeti-los em Vantagens ou Desvantagens.",
+      "O total social soma os modificadores de reação aplicáveis. O custo já entra no saldo da ficha.",
     ),
   );
 }

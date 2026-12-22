@@ -16300,7 +16300,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               ],
                             }),
                             q.jsxs("span", {children:["Aptidão Mágica: ", q.jsx("strong", {children: fichaSocial.magia + "p"})]}),
-                            q.jsxs("span", {children:["Social: ", q.jsx("strong", {children: fichaSocial.social + "p"})]}),
+                            q.jsxs("span", {children:["Custo social: ", q.jsx("strong", {children: fichaSocial.social + "p"})]}),
                             (0, q.jsxs)(`span`, {
                               children: [
                                 `Vantagens: `,
