@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resumoDesvantagens } from "./public/desvantagens.mjs";
+import { calcularFicha } from "./public/ficha-social.mjs";
+const resumo = (itens, ajustes = {}, atributos = [], vontade = 0) =>
+  resumoDesvantagens(
+    itens,
+    calcularFicha({ reactionAdjustments: ajustes }),
+    atributos,
+    vontade,
+  );
+
+test("Adicionar uma linha não altera o saldo e 5 ou -5 dão cinco pontos", () => {
+  const saldo = (itens) => 100 - 40 - resumo(itens).total;
+  assert.equal(saldo([]), 60);
+  assert.equal(saldo([{ cost: "" }]), 60);
+  assert.equal(saldo([{ cost: 5 }]), 65);
+  assert.equal(saldo([{ cost: -5 }]), 65);
+  assert.equal(saldo([{ cost: -5 }, { cost: 10 }]), 75);
+});
+test("Níveis multiplicam o custo e desvantagens adquiridas não concedem pontos", () => {
+  assert.equal(
+    resumo([
+      { cost: -5, niveis: 3 },
+      { cost: -15, adquirida: true },
+    ]).total,
+    -15,
+  );
+});
+test("A referência de 40 pontos não duplica créditos nem corta uma desvantagem única", () => {
+  assert.equal(resumo([{ cost: -50 }]).alerta, false);
+  const r = resumo(
+    [{ cost: -20 }],
+    { appearance: "Feio", reputationRank: -1 },
+    [
+      [7, -20],
+      [9, -10],
+    ],
+  );
+  assert.deepEqual(r, { total: -20, usados: 50, alerta: true });
+});

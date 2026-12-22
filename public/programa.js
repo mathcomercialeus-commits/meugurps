@@ -1,3 +1,4 @@
+import {custoDesvantagem, resumoDesvantagens, camposDesvantagem} from "./desvantagens.mjs";
 import {Seguranca} from "./seguranca.js";
 import {ColarImagem} from "./colar-imagem.js";
 import {PontosMestre,Resgate,totalFicha,usePontos} from "./pontos.js";
@@ -15937,10 +15938,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         (e, t) => e + Math.abs(Number(t.cost) || 0),
         0,
       ),
-      Se = (c.disadvantages || []).reduce(
-        (e, t) => e - Math.abs(Number(t.cost) || 0),
-        0,
-      ),
+      resumoDesv = resumoDesvantagens(c.disadvantages || [], fichaSocial, [[F,L],[I,R],[te,z],[ne,ie]], ae),
+      Se = resumoDesv.total,
       Ce = oe + be + V + fichaSocial.magia + fichaSocial.social + H + Se,
       we = totalFicha(e.is_npc ? c.identification : e.data.identification),
       Te = we - Ce,
@@ -18654,6 +18653,12 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         }),
                       ],
                     }),
+                    q.jsxs("div",{className:"social-note",children:[
+                      q.jsx("strong",{style:{color:"var(--gold-soft)"},children:"Bônus no saldo: +" + Math.abs(Se) + " pts"}),
+                      " · Limite sugerido: " + resumoDesv.usados + " / 40 pts",
+                      q.jsx("p",{children:"Na criação, 5 ou −5 acrescentam 5 pontos ao saldo. Use 1 nível para custos fixos. O limite inclui também traços sociais negativos, Vontade Fraca e atributos abaixo de 8."}),
+                      resumoDesv.alerta && q.jsx("p",{style:{color:"#ffad8c"},children:"Acima do limite sugerido de 40 pontos. Confira com o mestre."})
+                    ]}),
                     (c.disadvantages || []).length === 0
                       ? (0, q.jsx)(`p`, {
                           className: `empty-state`,
@@ -18699,7 +18704,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                               borderRadius: 4,
                                               border: `1px solid rgba(139,30,45,0.4)`,
                                             },
-                                            children: [e.cost || 0, ` pts`],
+                                            children: [custoDesvantagem(e), e.adquirida ? " pts · sem bônus" : " pts"],
                                           }),
                                           !N(`traits`) &&
                                             (0, q.jsx)(`button`, {
@@ -18719,33 +18724,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                   (0, q.jsxs)(`div`, {
                                     className: `sheet-item-params`,
                                     children: [
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
-                                            children: `Custo (-Pts):`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            type: `number`,
-                                            className: `sheet-param-input`,
-                                            style: {
-                                              width: 60,
-                                              color: `var(--ruby)`,
-                                              fontWeight: 700,
-                                            },
-                                            value: e.cost ?? ``,
-                                            disabled: N(`traits`),
-                                            onChange: (e) =>
-                                              k(
-                                                `disadvantages`,
-                                                t,
-                                                `cost`,
-                                                Number(e.target.value),
-                                              ),
-                                          }),
-                                        ],
-                                      }),
+                                      camposDesvantagem(_.createElement, e, N("traits"), (campo, valor) => k("disadvantages",t,campo,valor)),
                                       (0, q.jsxs)(`div`, {
                                         className: `sheet-param-group`,
                                         children: [
@@ -18821,7 +18800,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         onClick: () =>
                           A(`disadvantages`, {
                             name: ``,
-                            cost: -10,
+                            cost: "",
+                            niveis: 1,
                             book: `Módulo Básico`,
                             page: ``,
                             description: ``,
