@@ -54,7 +54,7 @@ export function campoDP(h, item, bloqueado, alterar) {
   );
 }
 
-export function painelDP(h, dp, rolar) {
+export function painelDP(h, dp) {
   return h(
     "div",
     { className: "metric dp-resumo" },
@@ -64,17 +64,6 @@ export function painelDP(h, dp, rolar) {
       h("span", null, "Defesa Passiva (DP)"),
       h("b", null, dp.total),
       h("small", null, "Armadura " + dp.armadura + " + Escudo " + dp.escudo),
-    ),
-    h(
-      "button",
-      {
-        type: "button",
-        className: "action-btn-roll combat-roll-btn",
-        disabled: !dp.total,
-        title: "Rolar somente a Defesa Passiva",
-        onClick: () => rolar("Defesa Passiva", dp.total),
-      },
-      "3d6 só DP",
     ),
   );
 }

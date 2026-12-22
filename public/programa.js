@@ -16762,7 +16762,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                           ],
                         }),
-                        painelDP(_.createElement,protecao,i),
+                        painelDP(_.createElement,protecao),
                       ],
                     }),
                     (0, q.jsxs)(`div`, {
