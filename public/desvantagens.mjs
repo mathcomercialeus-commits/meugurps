@@ -78,23 +78,5 @@ export function camposDesvantagem(h, item, disabled, salvar) {
       item.cost === "" ? "" : -Math.abs(Number(item.cost) || 0),
     ),
     campo("Níveis", "niveis", item.niveis ?? 1, 1),
-    h(
-      "label",
-      { className: "sheet-param-group" },
-      h("span", { className: "sheet-param-label" }, "Origem"),
-      h(
-        "select",
-        {
-          "aria-label": "Origem da desvantagem",
-          disabled,
-          style: { width: "auto", fontSize: 12, margin: 0, padding: 4 },
-          value: item.adquirida ? "campanha" : "criacao",
-          onChange: (event) =>
-            salvar("adquirida", event.target.value === "campanha"),
-        },
-        h("option", { value: "criacao" }, "Criação"),
-        h("option", { value: "campanha" }, "Campanha (sem bônus)"),
-      ),
-    ),
   );
 }
