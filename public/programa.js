@@ -1,3 +1,4 @@
+import {defesas,campoDP,painelDP} from "./protecao.mjs";
 import {eCorrida, nhCorrida, movimento, controlesCombate} from "./movimento.mjs";
 import {ajustarConduta, calcularFicha, camposSociais, campoMagia} from "./ficha-social.mjs";
 import {tabelasMestre} from "./tabelas-mestre.js";
@@ -12902,6 +12903,7 @@ function ta(e, t, n, r = 6, i = !1) {
         resultType: `critical_failure`,
         label: `Falha Crítica!`,
       };
+    if (a === 17) return { total:o, resultType:"failure", label:"Falha" };
   } else r === 20 && e.length === 1 && (e[0] === 1 || e[0]);
   return o <= n
     ? { total: o, resultType: `success`, label: `Sucesso (+${n - o})` }
@@ -15053,7 +15055,9 @@ var Da = {
       E = b?.will?.val ?? 10,
       resumoMovimento = movimento(v || {}, Ji),
       j = v?.armory || [],
-      {velocidade: k, deslocamento: P, esquiva: I} = resumoMovimento,
+      protecaoResumo = defesas(v || {}, resumoMovimento),
+      {velocidade: k, deslocamento: P} = resumoMovimento,
+      I = protecaoResumo.esquiva,
       te = j
         .filter((e) => e.type === `armor` && e.inUse)
         .reduce((e, t) => e + (Number(t.rd) || 0), 0),
@@ -15371,6 +15375,7 @@ var Da = {
                             (0, q.jsx)(`b`, { children: ne }),
                           ],
                         }),
+                        q.jsxs("div",{children:[q.jsx("span",{children:"DP Total"}),q.jsx("b",{children:protecaoResumo.total})]}),
                         (0, q.jsxs)(`div`, {
                           children: [
                             (0, q.jsx)(`span`, { children: `Golpe de ponta` }),
@@ -15906,12 +15911,10 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ae = Hi(re, te),
       oe = L + R + z + ie + ae,
       dadosMovimento = movimento(c, Ji),
-      {velocidade: le, deslocamento: me, esquiva: ge} = dadosMovimento,
+      {velocidade: le, deslocamento: me} = dadosMovimento,
       camposCombate = controlesCombate(_.createElement, c.combat, dadosMovimento, N("combat"), D),
       ue = c.armory || [],
-      he = c.combat?.defenseBonus ?? 0;
-    ((Number(c.combat?.block) || 0) + he,
-      (Number(c.combat?.parryWeapon) || 0) + he);
+      protecao = defesas(c,dadosMovimento), ge = protecao.esquiva;
     let _e = ue
         .filter((e) => (e.type === `armor` || e.rd) && e.inUse)
         .reduce((e, t) => e + (Number(t.rd) || 0), 0),
@@ -16774,6 +16777,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                           ],
                         }),
+                        painelDP(_.createElement,protecao,i),
                       ],
                     }),
                     (0, q.jsxs)(`div`, {
@@ -16812,6 +16816,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               },
                               children: ge,
                             }),
+                            q.jsx("small",{className:"dp-total", children:dadosMovimento.esquiva+" + "+protecao.total+" DP"}),
                             (0, q.jsxs)(`button`, {
                               type: `button`,
                               disabled: ge <= 0,
@@ -16894,15 +16899,16 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 padding: 2,
                               },
                             }),
+                            q.jsx("small",{className:"dp-total",children:"Total "+protecao.bloqueio+" (+"+protecao.total+" DP)"}),
                             (0, q.jsxs)(`button`, {
                               type: `button`,
                               className: `action-btn-roll combat-roll-btn`,
                               onClick: () =>
                                 i(
                                   `Defesa Ativa: Bloqueio`,
-                                  (c.combat?.block ?? 0) + he,
+                                  protecao.bloqueio,
                                 ),
-                              title: `Rolar 3d6 contra Bloqueio (${(c.combat?.block ?? 0) + he})`,
+                              title: `Rolar 3d6 contra Bloqueio (${protecao.bloqueio})`,
                               children: [(0, q.jsx)(qa, { size: 12 }), ` 3d6`],
                             }),
                           ],
@@ -16941,15 +16947,16 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 padding: 2,
                               },
                             }),
+                            q.jsx("small",{className:"dp-total",children:"Total "+protecao.aparar+" (+"+protecao.total+" DP)"}),
                             (0, q.jsxs)(`button`, {
                               type: `button`,
                               className: `action-btn-roll combat-roll-btn`,
                               onClick: () =>
                                 i(
                                   `Defesa Ativa: Aparar`,
-                                  (c.combat?.parryWeapon ?? 0) + he,
+                                  protecao.aparar,
                                 ),
-                              title: `Rolar 3d6 contra Aparar (${(c.combat?.parryWeapon ?? 0) + he})`,
+                              title: `Rolar 3d6 contra Aparar (${protecao.aparar})`,
                               children: [(0, q.jsx)(qa, { size: 12 }), ` 3d6`],
                             }),
                           ],
@@ -18006,6 +18013,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         (0, q.jsx)(P, { section: `armory`, title: `Armaria` }),
                       ],
                     }),
+                    q.jsx("p",{className:"social-note",children:"DP em uso: "+protecao.total+". Vale a maior DP de armadura mais a maior DP de escudo. Guarde o escudo quando ele não cobrir o ataque."}),
                     (c.armory || []).length === 0
                       ? (0, q.jsx)(`p`, {
                           className: `empty-state`,
@@ -18191,6 +18199,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                           }),
                                         ],
                                       }),
+                                    campoDP(_.createElement,e,N("armory"),valor=>k("armory",t,"dp",valor)),
                                       (0, q.jsxs)(`div`, {
                                         className: `sheet-param-group`,
                                         children: [
