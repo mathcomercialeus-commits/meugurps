@@ -1232,3 +1232,26 @@ textarea.conduta-texto {
 .xp-batch label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;padding:9px;margin:0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:14px}
 .xp-batch label:has(input:checked){background:#d4af371a;color:var(--gold-soft)}
 .xp-batch input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--gold-soft)}
+
+/* Painel do mestre */
+.gm .gm-pane[hidden]{display:none}
+.gm-head,.gm-actions,.gm-filter,.gm-filter label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gm-head,.gm-filter{justify-content:space-between}
+.gm-head h1{margin:0;font-size:clamp(24px,3vw,34px)}
+.gm-head .button{font-size:12px;padding:9px 14px}
+.gm-nav{display:flex;gap:4px;margin:20px 0;border-bottom:1px solid #d4af3738}
+.gm-nav button{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:12px 20px}
+.gm-nav button:hover,.gm-nav button[aria-pressed=true]{background:#d4af3710;color:var(--gold-soft);border-color:var(--gold)}
+.gm-filter{margin-bottom:18px}
+.gm-filter label{flex:1;min-width:0;color:var(--muted);font-size:12px}
+.gm-filter select{width:min(100%,330px);background:var(--ink);text-overflow:ellipsis}
+.gm-pane,.gm-pane>div>*{min-width:0}
+.gm-pane .painel-xp{margin:0}
+@media(max-width:760px){
+ .gm{padding-bottom:100px}
+ .gm-nav{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0}
+ .gm-nav button{padding:10px 3px}
+ .gm-filter label{flex-basis:100%}
+ .gm-filter select{width:100%}
+ .gm-head .button{font-size:11px;padding:9px}
+}

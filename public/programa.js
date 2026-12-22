@@ -19532,27 +19532,35 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
           i = `${k.trim() || `Oráculo do Mestre`} (${t.normalized})`;
         f?.(i, r, t.diceCount, t.modifier, !1, t.diceSides, t.repeatCount);
       };
-    return (0, q.jsxs)(`section`, {
-      className: `screen is-visible`,
+    const [area, setArea] = _.useState("Fichas");
+    const areas = ["Fichas", "XP", "Sessão", "Dados", "Tabelas", "Registro"];
+    const pane = (name, children) => q.jsx("div", {
+      hidden: area !== name, className: "gm-pane", children
+    }, name);
+    return q.jsxs("section", {
+      className: "screen is-visible gm",
       children: [
-        (0, q.jsxs)(`div`, {
-          className: `page-heading compact`,
-          children: [
-            (0, q.jsxs)(`div`, {
-              children: [
-                (0, q.jsx)(`p`, {
-                  className: `eyebrow`,
-                  children: `Círculo do mestre`,
+        q.jsxs("header", {className:"gm-head",children:[
+          q.jsx("h1",{children:"Painel do mestre"}),
+          area === "Fichas" && q.jsxs("div",{className:"gm-actions", children:[
+                q.jsx("button",{
+                  className:"button button-outline",onClick:()=>l("atlas"),children:"NPCs e monstros"
                 }),
-                (0, q.jsx)(`h1`, { children: `Visão da mesa` }),
-                (0, q.jsx)(`p`, {
-                  children: `Controles, sessões e acompanhamento para quem conduz a travessia pelos seis mundos.`,
+                (0, q.jsxs)(`button`, {
+                  className: `button button-outline`,
+                  onClick: de,
+                  style: {
+                    display: `inline-flex`,
+                    alignItems: `center`,
+                    gap: 6,
+                    borderColor: `rgba(212,175,55,0.55)`,
+                    color: `var(--gold)`,
+                  },
+                  children: [(0, q.jsx)(Qa, { size: 14 }), ` Nova campanha`],
                 }),
-              ],
-            }),
-            (0, q.jsxs)(`div`, {
-              style: { display: `flex`, gap: 10, flexWrap: `wrap` },
-              children: [
+
+          ]}),
+          area === "Registro" &&
                 (0, q.jsxs)(`button`, {
                   className: `button button-outline`,
                   onClick: async () => {
@@ -19587,34 +19595,13 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                   },
                   children: [(0, q.jsx)(Ya, { size: 14 }), ` Backup (JSON)`],
                 }),
-                (0, q.jsxs)(`button`, {
-                  className: `button button-outline`,
-                  onClick: de,
-                  style: {
-                    display: `inline-flex`,
-                    alignItems: `center`,
-                    gap: 6,
-                    borderColor: `rgba(212,175,55,0.55)`,
-                    color: `var(--gold)`,
-                  },
-                  children: [(0, q.jsx)(Qa, { size: 14 }), ` Forjar Campanha`],
-                }),
-                (0, q.jsxs)(`button`, {
-                  className: `button button-primary`,
-                  onClick: () => d(oe),
-                  style: {
-                    display: `inline-flex`,
-                    alignItems: `center`,
-                    gap: 6,
-                  },
-                  children: [(0, q.jsx)(so, { size: 14 }), ` Forjar NPC`],
-                }),
-                q.jsx("button",{
-                  className:"button button-outline",onClick:()=>l("atlas"),children:"NPCs e monstros"
-                }),
-              ],
-            }),
-          ],
+
+        ]}),
+        q.jsx("nav",{className:"gm-nav","aria-label":"Ferramentas do mestre",
+          children:areas.map(name=>q.jsx("button",{
+            type:"button","aria-pressed":area===name,
+            onClick:()=>setArea(name),children:name
+          },name))
         }),
         M &&
           (0, q.jsx)(`div`, {
@@ -19734,25 +19721,16 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
               ],
             }),
           }),
-        (0, q.jsxs)(`article`, {
-          className: `panel`,
-          style: { marginBottom: 20 },
-          children: [
-            (0, q.jsxs)(`div`, {
-              style: {
-                display: `flex`,
-                justifyContent: `space-between`,
-                alignItems: `center`,
-                flexWrap: `wrap`,
-                gap: 10,
-                marginBottom: 12,
-              },
-              children: [
-                (0, q.jsx)(`p`, {
-                  className: `panel-title`,
-                  style: { margin: 0 },
-                  children: `Campanhas & Fichas da Mesa`,
-                }),
+
+        (area==="Fichas" || area==="XP") && q.jsxs("div",{className:"gm-filter",children:[
+          q.jsxs("label",{children:["Campanha",
+            q.jsxs("select",{"aria-label":"Campanha",value:n,onChange:event=>r(event.target.value),children:[
+              q.jsx("option",{value:"__all__",children:"Todas ("+e.length+")"}),
+              ...t.map(c=>q.jsx("option",{value:c.id,children:c.name+" ("+e.filter(row=>z(row)===c.id).length+")"},c.id)),
+              ue>0 && q.jsx("option",{value:"__legacy__",children:"Sem campanha ("+ue+")"})
+            ]})
+          ]}),
+          area==="Fichas" &&
                 ae &&
                   (0, q.jsxs)(`div`, {
                     style: { display: `flex`, gap: 6 },
@@ -19791,53 +19769,17 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                     ],
                   }),
-              ],
-            }),
-            (0, q.jsxs)(`div`, {
-              style: {
-                display: `flex`,
-                gap: 8,
-                flexWrap: `wrap`,
-                marginBottom: 14,
-              },
-              children: [
-                t.map((t) => {
-                  let i = n === t.id,
-                    a = e.filter((e) => z(e) === t.id).length;
-                  return (0, q.jsxs)(
-                    `button`,
-                    {
-                      type: `button`,
-                      className: `button ${i ? `button-primary` : `button-outline`}`,
-                      style: { fontSize: 11, padding: `6px 12px` },
-                      onClick: () => r(t.id),
-                      children: [i ? `✦ ` : ``, t.name, ` (`, a, `)`],
-                    },
-                    t.id,
-                  );
-                }),
-                ue > 0 &&
-                  (0, q.jsxs)(`button`, {
-                    type: `button`,
-                    className: `button ${n === `__legacy__` ? `button-primary` : `button-outline`}`,
-                    style: { fontSize: 11, padding: `6px 12px` },
-                    onClick: () => r(`__legacy__`),
-                    children: [`Sem Campanha (`, ue, `)`],
-                  }),
-                (0, q.jsxs)(`button`, {
-                  type: `button`,
-                  className: `button ${n === `__all__` ? `button-primary` : `button-outline`}`,
-                  style: { fontSize: 11, padding: `6px 12px` },
-                  onClick: () => r(`__all__`),
-                  children: [`Todas (`, e.length, `)`],
-                }),
-              ],
-            }),
+
+        ]}),
+        pane("XP",
             q.jsx(PontosMestre,{react:_,rows:se.filter(row=>!row.is_npc),apply:aplicarPontos}),
+
+        ),
+        pane("Fichas",
             (0, q.jsxs)(`div`, {
               style: {
                 display: `grid`,
-                gridTemplateColumns: `repeat(auto-fit, minmax(280px, 1fr))`,
+                gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 320px), 1fr))`,
                 gap: 14,
               },
               children: [
@@ -19876,7 +19818,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                     (0, q.jsx)(`div`, {
                       style: {
-                        maxHeight: 220,
+                        maxHeight: "55vh",
                         overflowY: `auto`,
                         display: `flex`,
                         flexDirection: `column`,
@@ -20036,7 +19978,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                     (0, q.jsx)(`div`, {
                       style: {
-                        maxHeight: 220,
+                        maxHeight: "55vh",
                         overflowY: `auto`,
                         display: `flex`,
                         flexDirection: `column`,
@@ -20152,8 +20094,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 }),
               ],
             }),
-          ],
-        }),
+
+        ),
+        pane("Sessão",
         (0, q.jsxs)(`div`, {
           className: `master-grid`,
           style: { marginBottom: 24 },
@@ -20226,7 +20169,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
               children: [
                 (0, q.jsxs)(`p`, {
                   className: `panel-title`,
-                  children: [`Viajantes Conectados (`, e.length, `)`],
+                  children: [`Todas as fichas (`, e.length, `)`],
                 }),
                 (0, q.jsx)(`div`, {
                   style: { maxHeight: 210, overflowY: `auto`, paddingRight: 4 },
@@ -20289,7 +20232,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
               children: [
                 (0, q.jsx)(`p`, {
                   className: `panel-title`,
-                  children: `Controle de Seções (Travas do Mestre)`,
+                  children: `Travas de edição`,
                 }),
                 (0, q.jsx)(`p`, {
                   style: {
@@ -20383,6 +20326,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
           ],
         }),
+
+        ),
+        pane("Dados",
         (0, q.jsxs)(`article`, {
           className: `panel`,
           style: { marginBottom: 16 },
@@ -20440,7 +20386,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             (0, q.jsxs)(`div`, {
               style: {
                 display: `grid`,
-                gridTemplateColumns: `1.4fr 0.9fr 0.6fr auto`,
+                gridTemplateColumns: `repeat(auto-fit,minmax(min(100%,180px),1fr))`,
                 gap: 10,
                 alignItems: `end`,
               },
@@ -20584,13 +20530,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
           ],
         }),
-        (0, q.jsxs)(`div`, {
-          style: {
-            display: `grid`,
-            gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 350px), 1fr))`,
-            gap: 16,
-          },
-          children: [
+
+        ),
+        pane("Tabelas",
             (0, q.jsxs)(`article`, {
               className: `panel`,
               style: { display: `flex`, flexDirection: `column` },
@@ -21008,6 +20950,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 }),
               ],
             }),
+
+        ),
+        pane("Registro",
             (0, q.jsxs)(`article`, {
               className: `panel`,
               style: { display: `flex`, flexDirection: `column` },
@@ -21085,8 +21030,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 }),
               ],
             }),
-          ],
-        }),
+
+        ),
       ],
     });
   },
