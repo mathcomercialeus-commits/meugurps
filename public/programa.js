@@ -19540,8 +19540,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         e && O(e);
         let n = j.trim() ? parseInt(j.trim(), 10) : void 0,
           r = n !== void 0 && Number.isFinite(n) ? n : void 0,
-          i = `${k.trim() || `Oráculo do Mestre`} (${t.normalized})`;
-        f?.(i, r, t.diceCount, t.modifier, !1, t.diceSides, t.repeatCount);
+          i = k.trim() || `Rolagem do Mestre`;
+        f?.(i, r, t.diceCount, t.modifier, !1, t.diceSides, t.repeatCount, "painel");
       };
     const [area, setArea] = _.useState("Fichas");
     const areas = ["Fichas", "XP", "Sessão", "Dados", "Tabelas", "Registro","Segurança"];
@@ -48134,8 +48134,8 @@ var Gg = ({ request: e, onClose: t }) => {
           v([]),
           D(e ? `Histórico da mesa limpo para todos.` : `Histórico limpo.`));
       },
-      re = (e, t, n = 3, r = 0, i = !1, a = 6, o = 1) => {
-        let s =
+      re = (e, t, n = 3, r = 0, i = !1, a = 6, o = 1, origem) => {
+        let s = origem === "painel" ? "" :
             c?.data.identification.name ||
             (u?.role === `master` ? `Mestre da Mesa` : `Viajante`),
           l = $i(o, n, a),
