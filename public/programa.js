@@ -14712,15 +14712,15 @@ var Da = {
               children: [
                 (0, q.jsx)(`div`, {
                   style: {
-                    width: 110,
-                    height: 110,
+                    width: 140,
+                    height: 140,
                     margin: `0 auto 10px`,
                     display: `flex`,
                     alignItems: `center`,
                     justifyContent: `center`,
                   },
                   children: (0, q.jsx)(`img`, {
-                    src: `/Logo-Hexaedro-sem-fundo.png`,
+                    src: `/hexaedro-logo.png`,
                     alt: `Logotipo Hexaedro`,
                     style: {
                       width: `100%`,
@@ -48674,7 +48674,7 @@ var Gg = ({ request: e, onClose: t }) => {
               onClick: () => t(`avatares`),
               children: [
                 (0, q.jsx)(`img`, {
-                  src: `/Logo-Hexaedro-sem-fundo.png`,
+                  src: `/hexaedro-logo.png`,
                   alt: `Logotipo Hexaedro`,
                 }),
                 (0, q.jsxs)(`span`, {

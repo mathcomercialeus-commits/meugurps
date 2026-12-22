@@ -79,8 +79,8 @@ select {
 .brand img {
   object-fit: contain;
   filter: drop-shadow(0 0 8px #d4af3766);
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
 }
 .brand strong {
   font: 600 16px var(--display);
