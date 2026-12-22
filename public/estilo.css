@@ -1271,6 +1271,7 @@ textarea.conduta-texto {
 .titulo-rolagem,.valor-rolagem{display:grid;gap:3px}
 .titulo-rolagem span{font-size:13px;font-weight:600;line-height:1.25;color:var(--gold-soft)}
 .titulo-rolagem .motivo-rolagem{color:#4169e1}
+.titulo-rolagem span + .motivo-rolagem{color:#59dfcc}
 .valor-rolagem{text-align:right;font-variant-numeric:tabular-nums}
 .valor-rolagem strong{font-size:18px;line-height:1.1;color:var(--ivory)}
 .valor-rolagem time{font-size:10px;color:var(--muted)}
