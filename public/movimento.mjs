@@ -1,26 +1,9 @@
-// GURPS Lite 3e, pp. 21, 26, 28–29. Escala métrica da ficha (2 lb ≈ 1 kg).
-export const fatoresCarga = [1, 2, 3, 6, 10];
 export function movimento(ficha = {}, calcularNH) {
   const { combat: c = {}, attributes: a = {} } = ficha;
   const atributos = Object.fromEntries(
     ["st", "dx", "iq", "ht", "will"].map((k) => [k, Number(a[k]?.val ?? 10)]),
   );
   const { st, dx, ht } = atributos;
-  const peso =
-    Math.round(
-      [...(ficha.equipment || []), ...(ficha.armory || [])].reduce(
-        (total, item) =>
-          total +
-          (Number(item.weight) || 0) * Math.max(0, Number(item.quantity ?? 1)),
-        0,
-      ) * 1e6,
-    ) / 1e6;
-  const indice = fatoresCarga.findIndex((f) => peso <= st * f);
-  const penalty = indice < 0 ? 4 : indice;
-  const carga = {
-    penalty,
-    name: ["Nenhuma", "Leve", "Média", "Pesada", "Muito pesada"][penalty],
-  };
   const basica = (dx + ht) / 4;
   const velocidade = Math.max(0, basica + Number(c.speedMod || 0));
   const adicional = Math.trunc(Number(c.moveMod) || 0);
@@ -33,8 +16,8 @@ export function movimento(ficha = {}, calcularNH) {
     ) / 8;
   const ferido = Number(c.hp ?? ht) <= 3;
   const fadiga = Number(c.fatiguePhysical ?? st);
-  const imovel = fadiga <= 0 || peso > 15 * st;
-  const valor = velocidade + adicional - penalty;
+  const imovel = fadiga <= 0;
+  const valor = velocidade + adicional;
   const baseMov = Math.floor(valor + corrida);
   const deslocamento = imovel
     ? 0
@@ -59,16 +42,9 @@ export function movimento(ficha = {}, calcularNH) {
     avisos.push(
       "Até 3 pontos de fadiga restantes, o Deslocamento cai à metade.",
     );
-  if (peso > 15 * st) avisos.push("Peso acima do limite de levantamento.");
-  else if (indice < 0)
-    avisos.push(
-      "Acima da carga muito pesada, só é possível avançar poucos passos.",
-    );
   return {
     ht,
     st,
-    peso,
-    carga,
     basica,
     velocidade,
     adicional,
@@ -139,8 +115,6 @@ export function controlesCombate(h, combat = {}, m, bloqueado, editar) {
         null,
         "Velocidade básica (DX + HT) ÷ 4 = " +
           m.basica.toFixed(2).replace(".", ",") +
-          " · Carga " +
-          -m.carga.penalty +
           " · Corrida +" +
           String(m.corrida).replace(".", ",") +
           " (só no deslocamento terrestre).",

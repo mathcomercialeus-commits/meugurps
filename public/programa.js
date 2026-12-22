@@ -1,4 +1,4 @@
-import {eCorrida, nhCorrida, movimento, controlesCombate, fatoresCarga} from "./movimento.mjs";
+import {eCorrida, nhCorrida, movimento, controlesCombate} from "./movimento.mjs";
 import {ajustarConduta, calcularFicha, camposSociais, campoMagia} from "./ficha-social.mjs";
 import {tabelasMestre} from "./tabelas-mestre.js";
 import {api as K, channel as la} from "./api.js";
@@ -13103,7 +13103,6 @@ var ua = [
             inUse: !0,
             rd: 2,
             dp: 1,
-            weight: 2.5,
             cost: 350,
             notes: `Protege tronco e membros`,
           },
@@ -13113,7 +13112,6 @@ var ua = [
             type: `weapon`,
             inUse: !0,
             damage: `Golpe Bal+1 cont`,
-            weight: 2,
             cost: 200,
             notes: `Foco de canalização mágica`,
           },
@@ -13123,7 +13121,6 @@ var ua = [
             type: `weapon`,
             inUse: !1,
             damage: `GDP-1 perf`,
-            weight: 0.5,
             cost: 80,
           },
         ],
@@ -13132,7 +13129,6 @@ var ua = [
             _id: `e1`,
             name: `Mochila de Viajante`,
             quantity: 1,
-            weight: 1.5,
             cost: 60,
             location: `Costas`,
           },
@@ -13140,7 +13136,6 @@ var ua = [
             _id: `e2`,
             name: `Grimório de Couro Metálico`,
             quantity: 1,
-            weight: 1,
             cost: 120,
             location: `Mochila`,
           },
@@ -13148,7 +13143,6 @@ var ua = [
             _id: `e3`,
             name: `Frasco de Éter Cristalizado`,
             quantity: 3,
-            weight: 0.6,
             cost: 150,
             location: `Cinto`,
           },
@@ -13156,7 +13150,6 @@ var ua = [
             _id: `e4`,
             name: `Kit de Ervas do Mundo Natural`,
             quantity: 1,
-            weight: 0.8,
             cost: 45,
             location: `Mochila`,
           },
@@ -13292,7 +13285,6 @@ var ua = [
             inUse: !0,
             rd: 4,
             dp: 2,
-            weight: 12,
             cost: 600,
           },
           {
@@ -13301,7 +13293,6 @@ var ua = [
             type: `weapon`,
             inUse: !0,
             damage: `Bal+2 cort / GDP+1 perf`,
-            weight: 1.8,
             cost: 450,
           },
           {
@@ -13310,7 +13301,6 @@ var ua = [
             type: `shield`,
             inUse: !0,
             dp: 2,
-            weight: 5,
             cost: 120,
           },
         ],
@@ -13319,7 +13309,6 @@ var ua = [
             _id: `ke1`,
             name: `Cantil Metálico`,
             quantity: 1,
-            weight: 1,
             cost: 15,
             location: `Cinto`,
           },
@@ -13327,7 +13316,6 @@ var ua = [
             _id: `ke2`,
             name: `Pedra de Fogo Ancestral`,
             quantity: 1,
-            weight: 0.5,
             cost: 80,
             location: `Bolsa`,
           },
@@ -15065,7 +15053,7 @@ var Da = {
       E = b?.will?.val ?? 10,
       resumoMovimento = movimento(v || {}, Ji),
       j = v?.armory || [],
-      {peso: ee, velocidade: k, deslocamento: P, esquiva: I} = resumoMovimento,
+      {velocidade: k, deslocamento: P, esquiva: I} = resumoMovimento,
       te = j
         .filter((e) => e.type === `armor` && e.inUse)
         .reduce((e, t) => e + (Number(t.rd) || 0), 0),
@@ -15505,15 +15493,13 @@ var Da = {
                         (0, q.jsxs)(`span`, {
                           children: [
                             (0, q.jsx)(`b`, {
-                              children: `Ver armorial e carga`,
+                              children: `Ver armas e equipamentos`,
                             }),
                             (0, q.jsxs)(`small`, {
                               children: [
-                                `Armas (`,
+                                `Armas e armaduras (`,
                                 j.length,
-                                `), peso (`,
-                                ee.toFixed(1),
-                                `kg) e carga`,
+                                `)`,
                               ],
                             }),
                           ],
@@ -15920,7 +15906,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ae = Hi(re, te),
       oe = L + R + z + ie + ae,
       dadosMovimento = movimento(c, Ji),
-      {velocidade: le, peso: de, carga: fe, deslocamento: me, esquiva: ge} = dadosMovimento,
+      {velocidade: le, deslocamento: me, esquiva: ge} = dadosMovimento,
       camposCombate = controlesCombate(_.createElement, c.combat, dadosMovimento, N("combat"), D),
       ue = c.armory || [],
       he = c.combat?.defenseBonus ?? 0;
@@ -16743,7 +16729,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`p`, {
                       className: `panel-title`,
                       children: [
-                        `Tabela de Combate & Carga (GURPS 3.0)`,
+                        `Tabela de Combate (GURPS 3.0)`,
                         (0, q.jsx)(P, { section: `combat`, title: `Combate` }),
                       ],
                     }),
@@ -17187,186 +17173,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               children: [
                                 (0, q.jsx)(qa, { size: 12 }),
                                 ` Rolar`,
-                              ],
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                    (0, q.jsxs)(`div`, {
-                      style: {
-                        marginTop: 14,
-                        padding: 12,
-                        background: `rgba(0,0,0,0.3)`,
-                        borderRadius: 6,
-                        border: `1px solid rgba(246,243,232,0.06)`,
-                      },
-                      children: [
-                        (0, q.jsxs)(`div`, {
-                          style: {
-                            display: `flex`,
-                            justifyContent: `space-between`,
-                            fontSize: 12,
-                            marginBottom: 8,
-                          },
-                          children: [
-                            (0, q.jsxs)(`span`, {
-                              children: [
-                                `Peso Carregado Total: `,
-                                (0, q.jsxs)(`strong`, {
-                                  style: { color: `var(--gold)` },
-                                  children: [de.toFixed(1), ` kg`],
-                                }),
-                              ],
-                            }),
-                            (0, q.jsxs)(`span`, {
-                              children: [
-                                `Nível de Carga Atual: `,
-                                (0, q.jsxs)(`strong`, {
-                                  style: {
-                                    color:
-                                      fe.penalty > 0
-                                        ? `var(--ruby)`
-                                        : `var(--teal)`,
-                                  },
-                                  children: [
-                                    fe.name,
-                                    ` (`,
-                                    -fe.penalty,
-                                    ` Deslocamento)`,
-                                  ],
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                        (0, q.jsxs)(`div`, {
-                          style: {
-                            display: `grid`,
-                            gridTemplateColumns: `repeat(5, 1fr)`,
-                            gap: 6,
-                            textAlign: `center`,
-                            fontSize: 10,
-                          },
-                          children: [
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                padding: 4,
-                                background:
-                                  fe.penalty === 0
-                                    ? `rgba(15,118,110,0.25)`
-                                    : `rgba(0,0,0,0.2)`,
-                                borderRadius: 4,
-                                border:
-                                  fe.penalty === 0
-                                    ? `1px solid var(--teal)`
-                                    : `none`,
-                              },
-                              children: [
-                                (0, q.jsx)(`span`, {
-                                  style: { color: `var(--muted)` },
-                                  children: `Nenhuma (0)`,
-                                }),
-                                (0, q.jsxs)(`div`, {
-                                  style: { fontWeight: 600 },
-                                  children: ["≤ ", F * fatoresCarga[0], " kg"],
-                                }),
-                              ],
-                            }),
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                padding: 4,
-                                background:
-                                  fe.penalty === 1
-                                    ? `rgba(212,175,55,0.25)`
-                                    : `rgba(0,0,0,0.2)`,
-                                borderRadius: 4,
-                                border:
-                                  fe.penalty === 1
-                                    ? `1px solid var(--gold)`
-                                    : `none`,
-                              },
-                              children: [
-                                (0, q.jsx)(`span`, {
-                                  style: { color: `var(--muted)` },
-                                  children: `Leve (-1)`,
-                                }),
-                                (0, q.jsxs)(`div`, {
-                                  style: { fontWeight: 600 },
-                                  children: ["≤ ", F * fatoresCarga[1], " kg"],
-                                }),
-                              ],
-                            }),
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                padding: 4,
-                                background:
-                                  fe.penalty === 2
-                                    ? `rgba(231,111,0,0.25)`
-                                    : `rgba(0,0,0,0.2)`,
-                                borderRadius: 4,
-                                border:
-                                  fe.penalty === 2
-                                    ? `1px solid var(--world-igneo)`
-                                    : `none`,
-                              },
-                              children: [
-                                (0, q.jsx)(`span`, {
-                                  style: { color: `var(--muted)` },
-                                  children: `Média (-2)`,
-                                }),
-                                (0, q.jsxs)(`div`, {
-                                  style: { fontWeight: 600 },
-                                  children: ["≤ ", F * fatoresCarga[2], " kg"],
-                                }),
-                              ],
-                            }),
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                padding: 4,
-                                background:
-                                  fe.penalty === 3
-                                    ? `rgba(139,30,45,0.25)`
-                                    : `rgba(0,0,0,0.2)`,
-                                borderRadius: 4,
-                                border:
-                                  fe.penalty === 3
-                                    ? `1px solid var(--ruby)`
-                                    : `none`,
-                              },
-                              children: [
-                                (0, q.jsx)(`span`, {
-                                  style: { color: `var(--muted)` },
-                                  children: `Pesada (-3)`,
-                                }),
-                                (0, q.jsxs)(`div`, {
-                                  style: { fontWeight: 600 },
-                                  children: ["≤ ", F * fatoresCarga[3], " kg"],
-                                }),
-                              ],
-                            }),
-                            (0, q.jsxs)(`div`, {
-                              style: {
-                                padding: 4,
-                                background:
-                                  fe.penalty === 4
-                                    ? `rgba(139,30,45,0.45)`
-                                    : `rgba(0,0,0,0.2)`,
-                                borderRadius: 4,
-                                border:
-                                  fe.penalty === 4
-                                    ? `1px solid #ff5555`
-                                    : `none`,
-                              },
-                              children: [
-                                (0, q.jsx)(`span`, {
-                                  style: { color: `var(--muted)` },
-                                  children: `M. Pesada (-4)`,
-                                }),
-                                (0, q.jsxs)(`div`, {
-                                  style: { fontWeight: 600 },
-                                  children: ["≤ ", F * fatoresCarga[4], " kg"],
-                                }),
                               ],
                             }),
                           ],
@@ -18403,31 +18209,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                         children: [
                                           (0, q.jsx)(`span`, {
                                             className: `sheet-param-label`,
-                                            children: `Peso (kg):`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            type: `number`,
-                                            step: `0.1`,
-                                            className: `sheet-param-input`,
-                                            style: { width: 55 },
-                                            value: e.weight ?? ``,
-                                            disabled: N(`armory`),
-                                            onChange: (e) =>
-                                              k(
-                                                `armory`,
-                                                t,
-                                                `weight`,
-                                                Number(e.target.value),
-                                              ),
-                                            placeholder: `0.0`,
-                                          }),
-                                        ],
-                                      }),
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
                                             children: `Custo ($):`,
                                           }),
                                           (0, q.jsx)(`input`, {
@@ -18486,7 +18267,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             type: `weapon`,
                             inUse: !0,
                             damage: `Bal+1`,
-                            weight: 1.5,
                             cost: 200,
                             description: ``,
                           }),
@@ -18542,22 +18322,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                           gap: 6,
                                         },
                                         children: [
-                                          (0, q.jsxs)(`span`, {
-                                            style: {
-                                              fontSize: 11,
-                                              color: `var(--gold-soft)`,
-                                              padding: `2px 8px`,
-                                              background: `rgba(0,0,0,0.3)`,
-                                              borderRadius: 4,
-                                            },
-                                            children: [
-                                              (
-                                                (Number(e.weight) || 0) *
-                                                (Number(e.quantity) || 1)
-                                              ).toFixed(1),
-                                              ` kg`,
-                                            ],
-                                          }),
                                           !N(`equipment`) &&
                                             (0, q.jsx)(`button`, {
                                               type: `button`,
@@ -18595,31 +18359,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                                 `quantity`,
                                                 Number(e.target.value),
                                               ),
-                                          }),
-                                        ],
-                                      }),
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
-                                            children: `Peso Unit (kg):`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            type: `number`,
-                                            step: `0.1`,
-                                            className: `sheet-param-input`,
-                                            style: { width: 60 },
-                                            value: e.weight ?? ``,
-                                            disabled: N(`equipment`),
-                                            onChange: (e) =>
-                                              k(
-                                                `equipment`,
-                                                t,
-                                                `weight`,
-                                                Number(e.target.value),
-                                              ),
-                                            placeholder: `0.0`,
                                           }),
                                         ],
                                       }),
@@ -18707,7 +18446,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           A(`equipment`, {
                             name: ``,
                             quantity: 1,
-                            weight: 0.5,
                             cost: 20,
                             location: `Mochila`,
                             description: ``,
@@ -20582,7 +20320,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           label: `Identidade & Objetivos`,
                         },
                         { key: `attributes`, label: `Atributos & Custo` },
-                        { key: `combat`, label: `Combate & Carga` },
+                        { key: `combat`, label: `Combate` },
                         { key: `skills`, label: `Perícias` },
                         { key: `spells`, label: `Magias` },
                       ].map((t) => {
