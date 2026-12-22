@@ -116,9 +116,12 @@ export function calcularFicha(c) {
   const freq = [1, 2, 3].includes(r.reputationFrequency)
     ? r.reputationFrequency
     : 1;
-  // Fichas anteriores conservam o valor calculado até a primeira edição manual.
+  // Preserve o custo histórico até a escolha de um nível na escala simplificada.
   const anterior = grupo ? Math.trunc((mod * 5) / grupo / freq) : 0;
-  const reputacao = Math.trunc(Number(r.reputationPoints ?? anterior) || 0);
+  const legado = Math.trunc(Number(r.reputationPoints ?? anterior) || 0);
+  const reputacao = Number.isInteger(r.reputationRank)
+    ? Math.max(-4, Math.min(4, r.reputationRank)) * 5
+    : legado;
   const social =
     aparencia[1] + posicao[1] + carisma * 5 + (voz ? 10 : 0) + reputacao;
   const magery = nivel(c.identification?.magery, 3);
@@ -235,18 +238,20 @@ export function camposSociais(h, f, disabled, update) {
         placeholder: "Ex.: protetor dos mercadores",
       }),
     ),
-    h(
-      "label",
-      null,
-      "Pontos de reputação",
-      h("input", {
-        ...props("reputationPoints", "Pontos de reputação", (v) =>
-          v === "" ? "" : Math.trunc(Number(v)),
-        ),
-        type: "number",
-        step: 1,
-        value: r.reputationPoints === "" ? "" : reputacao,
-      }),
+    select(
+      "reputationRank",
+      "Nível de reputação",
+      reputacao / 5,
+      [
+        ...(reputacao % 5 || Math.abs(reputacao) > 20
+          ? [[reputacao / 5, "Valor anterior · " + pts(reputacao)]]
+          : []),
+        ...Array.from({ length: 9 }, (_, index) => {
+          const rank = index - 4;
+          const label = rank === 0 ? "Neutra" : (rank > 0 ? "+" : "") + rank;
+          return [rank, label + " · " + pts(rank * 5)];
+        }),
+      ],
     ),
     h(
       "div",

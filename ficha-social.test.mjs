@@ -66,3 +66,11 @@ test("Nomes revisados na ordem dos custos e edição da reputação", () => {
   assert.equal(pontos({ reputationLevel: 4, reputationPoints: 0 }), 0);
   assert.equal(pontos({ reputationLevel: 4, reputationPoints: -3 }), -3);
 });
+test("Reputação recalcula o saldo e substitui o custo antigo inclusive ao zerar", () => {
+  for (let rank = -4; rank <= 4; rank++) {
+    assert.equal(pontos({
+      reputationRank: rank, reputationPoints: -3, reputationGroup: 2,
+      reputationFrequency: 3, charisma: 1,
+    }), rank * 5 + 5);
+  }
+});
