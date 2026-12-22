@@ -1,3 +1,4 @@
+import {ajustarConduta, calcularFicha, camposSociais, campoMagia} from "./ficha-social.mjs";
 import {tabelasMestre} from "./tabelas-mestre.js";
 import {api as K, channel as la} from "./api.js";
 var e = Object.create,
@@ -13654,7 +13655,7 @@ var Da = {
           identification: {
             name: `Novo Viajante`,
             archetype: `Explorador`,
-            world: `Arcano`,
+            world: "",
             attunedWorlds: [`Arcano`],
             age: 24,
             season: `I`,
@@ -15291,8 +15292,8 @@ var Da = {
                       className: `world-type`,
                       children: [
                         y?.archetype || `Aventureiro`,
-                        ` · Mundo `,
-                        y?.world || `Arcano`,
+                        ` · Origem: `,
+                        y?.world || "Não informada",
                       ],
                     }),
                     (0, q.jsxs)(`div`, {
@@ -15981,7 +15982,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ye = Ui(F),
       be = (c.skills || []).reduce((e, t) => e + (Number(t.cost) || 0), 0),
       V = (c.spells || []).reduce((e, t) => e + (Number(t.cost) || 0), 0),
-      xe = (c.powers || []).reduce((e, t) => e + (Number(t.cost) || 0), 0),
+      fichaSocial = calcularFicha(c),
       H = (c.advantages || []).reduce(
         (e, t) => e + Math.abs(Number(t.cost) || 0),
         0,
@@ -15990,7 +15991,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         (e, t) => e - Math.abs(Number(t.cost) || 0),
         0,
       ),
-      Ce = oe + be + V + xe + H + Se,
+      Ce = oe + be + V + fichaSocial.magia + fichaSocial.social + H + Se,
       we = c.identification?.totalPoints ?? 100,
       Te = we - Ce,
       Ee = { st: F, dx: I, iq: te, ht: ne, will: re },
@@ -16027,8 +16028,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 (0, q.jsxs)(`p`, {
                   children: [
                     c.identification?.archetype || `Aventureiro`,
-                    ` · Mundo `,
-                    c.identification?.world || `Arcano`,
+                    ` · Origem: `,
+                    c.identification?.world || "Não informada",
                     ` · `,
                     Ce,
                     ` / `,
@@ -16372,15 +16373,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                               ],
                             }),
-                            (0, q.jsxs)(`span`, {
-                              children: [
-                                `Poderes: `,
-                                (0, q.jsxs)(`strong`, {
-                                  style: { color: `var(--ivory)` },
-                                  children: [xe, `p`],
-                                }),
-                              ],
-                            }),
+                            q.jsxs("span", {children:["Aptidão Mágica: ", q.jsx("strong", {children: fichaSocial.magia + "p"})]}),
+                            q.jsxs("span", {children:["Social: ", q.jsx("strong", {children: fichaSocial.social + "p"})]}),
                             (0, q.jsxs)(`span`, {
                               children: [
                                 `Vantagens: `,
@@ -16420,38 +16414,12 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                     (0, q.jsxs)(`label`, {
                       children: [
-                        `Mundo de Origem`,
-                        (0, q.jsxs)(`select`, {
-                          value: c.identification?.world || `Arcano`,
-                          disabled: N(`identification`),
-                          onChange: (e) =>
-                            D(`identification.world`, e.target.value),
-                          children: [
-                            (0, q.jsx)(`option`, {
-                              value: `Arcano`,
-                              children: `Mundo Arcano (Magia e Mistério)`,
-                            }),
-                            (0, q.jsx)(`option`, {
-                              value: `Oceânico`,
-                              children: `Mundo Oceânico (Profundezas e Marés)`,
-                            }),
-                            (0, q.jsx)(`option`, {
-                              value: `Natural`,
-                              children: `Mundo Natural (Vida e Equilíbrio)`,
-                            }),
-                            (0, q.jsx)(`option`, {
-                              value: `Ígneo`,
-                              children: `Mundo Ígneo (Forja, Calor e Conflito)`,
-                            }),
-                            (0, q.jsx)(`option`, {
-                              value: `Metálico`,
-                              children: `Mundo Metálico (Ordem e Estruturas)`,
-                            }),
-                            (0, q.jsx)(`option`, {
-                              value: `Desértico`,
-                              children: `Mundo Desértico (Sóis e Ruínas)`,
-                            }),
-                          ],
+                        "Origem",
+                        q.jsx("input", {
+                          value: c.identification?.world ?? "",
+                          placeholder: "Cidade, reino ou mundo de origem",
+                          disabled: N("identification"),
+                          onChange: e => D("identification.world", e.target.value)
                         }),
                       ],
                     }),
@@ -16494,13 +16462,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Aptidão Mágica (Magery)`,
-                        (0, q.jsx)(`input`, {
-                          type: `number`,
-                          value: c.identification?.magery ?? 0,
-                          disabled: N(`identification`),
-                          onChange: (e) =>
-                            D(`identification.magery`, Number(e.target.value)),
-                        }),
+                        campoMagia(_.createElement, fichaSocial, N("identification"), D),
                       ],
                     }),
                     (0, q.jsxs)(`label`, {
@@ -16528,107 +16490,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         (0, q.jsx)(P, { section: `reaction`, title: `Reação` }),
                       ],
                     }),
-                    (0, q.jsxs)(`div`, {
-                      style: {
-                        display: `grid`,
-                        gridTemplateColumns: `1fr 1fr`,
-                        gap: 8,
-                      },
-                      children: [
-                        (0, q.jsxs)(`label`, {
-                          children: [
-                            `Aparência`,
-                            (0, q.jsx)(`input`, {
-                              value: c.reactionAdjustments?.appearance || ``,
-                              disabled: N(`reaction`),
-                              placeholder: `ex: Atraente`,
-                              onChange: (e) =>
-                                D(
-                                  `reactionAdjustments.appearance`,
-                                  e.target.value,
-                                ),
-                            }),
-                          ],
-                        }),
-                        (0, q.jsxs)(`label`, {
-                          children: [
-                            `Carisma`,
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.reactionAdjustments?.charisma ?? 0,
-                              disabled: N(`reaction`),
-                              onChange: (e) =>
-                                D(
-                                  `reactionAdjustments.charisma`,
-                                  Number(e.target.value),
-                                ),
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                    (0, q.jsxs)(`div`, {
-                      style: {
-                        display: `grid`,
-                        gridTemplateColumns: `1fr 1fr`,
-                        gap: 8,
-                      },
-                      children: [
-                        (0, q.jsxs)(`label`, {
-                          children: [
-                            `Status`,
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.reactionAdjustments?.status ?? 0,
-                              disabled: N(`reaction`),
-                              onChange: (e) =>
-                                D(
-                                  `reactionAdjustments.status`,
-                                  Number(e.target.value),
-                                ),
-                            }),
-                          ],
-                        }),
-                        (0, q.jsxs)(`label`, {
-                          children: [
-                            `Voz Melodiosa`,
-                            (0, q.jsxs)(`select`, {
-                              value: c.reactionAdjustments?.melodiousVoice
-                                ? `sim`
-                                : `nao`,
-                              disabled: N(`reaction`),
-                              onChange: (e) =>
-                                D(
-                                  `reactionAdjustments.melodiousVoice`,
-                                  e.target.value === `sim`,
-                                ),
-                              children: [
-                                (0, q.jsx)(`option`, {
-                                  value: `nao`,
-                                  children: `Não`,
-                                }),
-                                (0, q.jsx)(`option`, {
-                                  value: `sim`,
-                                  children: `Sim (+2)`,
-                                }),
-                              ],
-                            }),
-                          ],
-                        }),
-                      ],
-                    }),
-                    (0, q.jsxs)(`label`, {
-                      children: [
-                        `Reputação`,
-                        (0, q.jsx)(`input`, {
-                          value: c.reactionAdjustments?.reputation || ``,
-                          disabled: N(`reaction`),
-                          placeholder: `ex: +1 Arcanistas locais`,
-                          onChange: (e) =>
-                            D(`reactionAdjustments.reputation`, e.target.value),
-                        }),
-                      ],
-                    }),
+                    camposSociais(_.createElement, fichaSocial, N("reaction"), D),
                   ],
                 }),
                 (0, q.jsxs)(`article`, {
@@ -16647,7 +16509,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Comportamento`,
-                        (0, q.jsx)(`input`, {
+                        (0, q.jsx)("textarea", {
+                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.behavior || ``,
                           disabled: N(`interpretation`),
                           placeholder: `ex: Observador e cauteloso`,
@@ -16659,7 +16522,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Peculiaridades`,
-                        (0, q.jsx)(`input`, {
+                        (0, q.jsx)("textarea", {
+                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.quirks || ``,
                           disabled: N(`interpretation`),
                           placeholder: `ex: Anota tudo em grimório de bolso`,
@@ -16671,7 +16535,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Objetivo Imediato`,
-                        (0, q.jsx)(`input`, {
+                        (0, q.jsx)("textarea", {
+                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.immediateGoal || ``,
                           disabled: N(`interpretation`),
                           placeholder: `O que busca na sessão atual?`,
@@ -16683,7 +16548,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Objetivo Secundário`,
-                        (0, q.jsx)(`input`, {
+                        (0, q.jsx)("textarea", {
+                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.secondaryGoal || ``,
                           disabled: N(`interpretation`),
                           placeholder: `Para o próximo capítulo`,
@@ -16695,7 +16561,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`label`, {
                       children: [
                         `Objetivo a Longo Prazo`,
-                        (0, q.jsx)(`input`, {
+                        (0, q.jsx)("textarea", {
+                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.longTermGoal || ``,
                           disabled: N(`interpretation`),
                           placeholder: `Legado maior no multiverso`,
@@ -18163,7 +18030,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           children: (c.spells || []).map((e, t) => {
                             let n = Yi(
                               te,
-                              c.identification?.magery ?? 0,
+                              fichaSocial.magery,
                               e.difficulty || `hard`,
                               Number(e.cost) || 1,
                             );
@@ -19386,220 +19253,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
-                  className: `panel`,
-                  children: [
-                    (0, q.jsxs)(`p`, {
-                      className: `panel-title`,
-                      children: [
-                        `Poderes Sobrenaturais dos Seis Mundos`,
-                        (0, q.jsx)(P, { section: `traits`, title: `Poderes` }),
-                      ],
-                    }),
-                    (c.powers || []).length === 0
-                      ? (0, q.jsx)(`p`, {
-                          className: `empty-state`,
-                          children: `Nenhum poder especial sintonizado.`,
-                        })
-                      : (0, q.jsx)(`div`, {
-                          children: (c.powers || []).map((e, t) =>
-                            (0, q.jsxs)(
-                              `div`,
-                              {
-                                className: `sheet-item-card`,
-                                children: [
-                                  (0, q.jsxs)(`div`, {
-                                    className: `sheet-item-header`,
-                                    children: [
-                                      (0, q.jsx)(`input`, {
-                                        className: `sheet-item-title`,
-                                        value: e.name,
-                                        disabled: N(`traits`),
-                                        onChange: (e) =>
-                                          k(
-                                            `powers`,
-                                            t,
-                                            `name`,
-                                            e.target.value,
-                                          ),
-                                        placeholder: `Nome do Poder`,
-                                      }),
-                                      (0, q.jsxs)(`div`, {
-                                        style: {
-                                          display: `flex`,
-                                          alignItems: `center`,
-                                          gap: 6,
-                                        },
-                                        children: [
-                                          (0, q.jsxs)(`span`, {
-                                            style: {
-                                              fontSize: 12,
-                                              fontWeight: 700,
-                                              color: `var(--gold)`,
-                                              padding: `2px 8px`,
-                                              background: `rgba(212,175,55,0.15)`,
-                                              borderRadius: 4,
-                                              border: `1px solid rgba(212,175,55,0.4)`,
-                                            },
-                                            children: [e.cost || 0, ` pts`],
-                                          }),
-                                          !N(`traits`) &&
-                                            (0, q.jsx)(`button`, {
-                                              type: `button`,
-                                              className: `action-btn-danger`,
-                                              onClick: () => j(`powers`, t),
-                                              title: `Remover`,
-                                              children: (0, q.jsx)(_o, {
-                                                size: 13,
-                                              }),
-                                            }),
-                                        ],
-                                      }),
-                                    ],
-                                  }),
-                                  (0, q.jsxs)(`div`, {
-                                    className: `sheet-item-params`,
-                                    children: [
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
-                                            children: `Custo (pts):`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            type: `number`,
-                                            className: `sheet-param-input`,
-                                            style: {
-                                              width: 60,
-                                              color: `var(--gold)`,
-                                            },
-                                            value: e.cost ?? ``,
-                                            disabled: N(`traits`),
-                                            onChange: (e) =>
-                                              k(
-                                                `powers`,
-                                                t,
-                                                `cost`,
-                                                Number(e.target.value),
-                                              ),
-                                          }),
-                                        ],
-                                      }),
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
-                                            children: `Mundo / Fonte:`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            className: `sheet-param-input`,
-                                            style: { width: 140 },
-                                            value: e.page || ``,
-                                            disabled: N(`traits`),
-                                            onChange: (e) =>
-                                              k(
-                                                `powers`,
-                                                t,
-                                                `page`,
-                                                e.target.value,
-                                              ),
-                                            placeholder: `ex: Hexaedro / Arcano`,
-                                          }),
-                                        ],
-                                      }),
-                                      (0, q.jsxs)(`div`, {
-                                        className: `sheet-param-group`,
-                                        style: { alignItems: `center`, gap: 4 },
-                                        children: [
-                                          (0, q.jsx)(`span`, {
-                                            className: `sheet-param-label`,
-                                            children: `Dano:`,
-                                          }),
-                                          (0, q.jsx)(`input`, {
-                                            className: `sheet-param-input`,
-                                            style: {
-                                              width: 85,
-                                              fontFamily: `monospace`,
-                                              letterSpacing: 1,
-                                            },
-                                            value: e.damage || ``,
-                                            disabled: N(`traits`),
-                                            onChange: (e) =>
-                                              k(
-                                                `powers`,
-                                                t,
-                                                `damage`,
-                                                e.target.value,
-                                              ),
-                                            placeholder: `ex: 5d6+2`,
-                                            title: `Expressão de dano: ex: 3d6, 7d6+3, 10d6-1`,
-                                          }),
-                                          e.damage &&
-                                            (0, q.jsxs)(`button`, {
-                                              type: `button`,
-                                              className: `action-btn-roll`,
-                                              onClick: () => {
-                                                let t = Eo(e.damage);
-                                                i(
-                                                  `💥 Poder: ${e.name} (${e.damage})`,
-                                                  void 0,
-                                                  t.diceCount,
-                                                  t.modifier,
-                                                  !0,
-                                                );
-                                              },
-                                              title: `Rolar ${e.damage} de dano do poder`,
-                                              style: {
-                                                color: `#fbbf24`,
-                                                borderColor: `rgba(251,191,36,0.4)`,
-                                                background: `rgba(251,191,36,0.08)`,
-                                              },
-                                              children: [
-                                                (0, q.jsx)(qa, { size: 12 }),
-                                                ` Dano`,
-                                              ],
-                                            }),
-                                        ],
-                                      }),
-                                    ],
-                                  }),
-                                  (0, q.jsx)(`textarea`, {
-                                    className: `sheet-item-desc`,
-                                    disabled: N(`traits`),
-                                    value: e.description || ``,
-                                    onChange: (e) =>
-                                      k(
-                                        `powers`,
-                                        t,
-                                        `description`,
-                                        e.target.value,
-                                      ),
-                                    placeholder: `Descrição detalhada do poder, alcance, custo de energia, ressonância elemental...`,
-                                    rows: 2,
-                                  }),
-                                ],
-                              },
-                              e._id || t,
-                            ),
-                          ),
-                        }),
-                    !N(`traits`) &&
-                      (0, q.jsx)(`button`, {
-                        type: `button`,
-                        className: `add-row`,
-                        onClick: () =>
-                          A(`powers`, {
-                            name: ``,
-                            cost: 15,
-                            description: ``,
-                            page: `Hexaedro`,
-                          }),
-                        children: `+ Adicionar Poder dos Seis Mundos`,
-                      }),
-                  ],
-                }),
+
                 (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
@@ -20165,7 +19819,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                         fontSize: 11,
                                         color: `var(--muted)`,
                                       },
-                                      children: [`(`, e.rolls.join(` + `), `)`],
+                                      children: [`(`, (Array.isArray(e.rolls) ? e.rolls : [e.total]).join(` + `), `)`],
                                     }),
                                     e.character_name &&
                                       (0, q.jsxs)(`span`, {
@@ -20683,8 +20337,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                         (0, q.jsxs)(`small`, {
                                           children: [
                                             n.player || `Jogador`,
-                                            ` · Mundo `,
-                                            n.world || `Arcano`,
+                                            ` · Origem: `,
+                                            n.world || "Não informada",
                                           ],
                                         }),
                                       ],
@@ -20840,8 +20494,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                         }),
                                         (0, q.jsxs)(`small`, {
                                           children: [
-                                            `Mundo `,
-                                            n.world || `Ígneo`,
+                                            `Origem: `,
+                                            n.world || "Não informada",
                                             ` · Mestre`,
                                           ],
                                         }),
@@ -21017,8 +20671,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               }),
                               (0, q.jsxs)(`small`, {
                                 children: [
-                                  `Mundo `,
-                                  t.world || `Arcano`,
+                                  `Origem: `,
+                                  t.world || "Não informada",
                                   ` · `,
                                   t.player || `Jogador`,
                                 ],
@@ -22156,7 +21810,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             },
                                             children: [
                                               `(`,
-                                              e.rolls.join(` + `),
+                                              (Array.isArray(e.rolls) ? e.rolls : [e.total]).join(` + `),
                                               `)`,
                                             ],
                                           }),
