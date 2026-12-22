@@ -228,19 +228,9 @@ export function camposSociais(h, f, disabled, update) {
       h("strong", null, posicao[3]),
       hint(posicao[4]),
     ),
-    h(
-      "label",
-      null,
-      "Reputação",
-      h("input", {
-        ...props("reputation", "Descrição da reputação", String),
-        value: r.reputation || "",
-        placeholder: "Ex.: protetor dos mercadores",
-      }),
-    ),
     select(
       "reputationRank",
-      "Nível de reputação",
+      "Reputação",
       reputacao / 5,
       [
         ...(reputacao % 5 || Math.abs(reputacao) > 20
