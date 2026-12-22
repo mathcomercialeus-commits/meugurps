@@ -11,7 +11,7 @@ A branch `render-postgres` usa um Web Service Node.js e PostgreSQL. O servidor a
 
 | Variável | Valor |
 |---|---|
-| DATABASE_URL | URL interna do PostgreSQL com permissão para criar o esquema hexa |
+| DATABASE_URL | Vinculada pelo Blueprint ao banco existente Hexaedro vault na Virgínia |
 | ADMIN_EMAIL | E-mail do mestre |
 | ADMIN_PASSWORD | Senha exclusiva de pelo menos 12 caracteres, até 512 |
 | SESSION_SECRET | Segredo aleatório de pelo menos 32 caracteres. O Blueprint gera automaticamente |
