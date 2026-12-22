@@ -15038,6 +15038,13 @@ var Da = {
     row.is_npc || row.monster || row.data?.isNpc ||
     /\(npc\)/i.test(row.data?.identification?.name || "")
   ),
+  avatarVisivel = (rows, atual, campanha) => {
+    const visiveis = rows.filter(row => {
+      const id = row.campaign_id ?? row.data?.campaignId;
+      return campanha === "__all__" || (campanha === "__legacy__" ? !id : campanha === id);
+    });
+    return { visiveis, avatar: visiveis.find(row => row.id === atual?.id) ?? visiveis[0] ?? null };
+  },
   To = ({
     characters: e,
     campaigns: t,
@@ -15054,13 +15061,15 @@ var Da = {
   }) => {
     let f = (e) => e.campaign_id ?? e.data?.campaignId ?? null,
       p = e.filter((e) => !f(e)).length,
-      m = e.filter((e) => {
-        let t = f(e);
-        return n === `__all__` ? !0 : n === `__legacy__` ? !t : t === n;
-      }),
+      {visiveis:m,avatar:_} = avatarVisivel(e,i,n),
       h = t.find((e) => e.id === n) || null,
       g = n !== `__all__` && n !== `__legacy__` ? n : null,
-      _ = (i && m.find((e) => e.id === i.id)) || m[0] || null,
+      abrirAvatar = () => {
+        if (!_) return;
+        a(_);
+        c("ficha");
+        window.scrollTo(0,0);
+      },
       v = _?.data,
       y = v?.identification,
       b = v?.attributes,
@@ -15311,7 +15320,7 @@ var Da = {
                     }),
                     (0, q.jsx)(`button`, {
                       className: `text-action`,
-                      onClick: () => c(`ficha`),
+                      onClick: abrirAvatar,
                       children: `Abrir ficha completa →`,
                     }),
                   ],
@@ -15480,7 +15489,7 @@ var Da = {
                     }),
                     (0, q.jsxs)(`button`, {
                       className: `action-row`,
-                      onClick: () => c(`ficha`),
+                      onClick: abrirAvatar,
                       children: [
                         (0, q.jsxs)(`span`, {
                           children: [
@@ -15510,7 +15519,7 @@ var Da = {
                     }),
                     (0, q.jsxs)(`button`, {
                       className: `action-row`,
-                      onClick: () => c(`ficha`),
+                      onClick: abrirAvatar,
                       children: [
                         (0, q.jsxs)(`span`, {
                           children: [
@@ -15549,7 +15558,7 @@ var Da = {
                         (0, q.jsx)(`button`, {
                           className: `button button-outline`,
                           style: { fontSize: 10, padding: `4px 10px` },
-                          onClick: () => c(`ficha`),
+                          onClick: abrirAvatar,
                           children: `+ Gerenciar Perícias`,
                         }),
                       ],
@@ -15623,6 +15632,10 @@ var Da = {
                     `Nenhum avatar encontrado`,
                     h ? ` em ${h.name}` : ``,
                   ],
+                }),
+                e.length > 0 && q.jsx("button", {
+                  type:"button", className:"button button-outline",
+                  onClick:()=>r("__all__"), children:"Ver personagens de todas as campanhas"
                 }),
                 (0, q.jsx)(`h2`, {
                   style: { fontFamily: `var(--display)`, margin: `12px 0` },
@@ -19925,7 +19938,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             padding: `4px 8px`,
                                           },
                                           onClick: () => {
-                                            (c(e), l(`ficha`));
+                                            (c(e), l(`ficha`), window.scrollTo(0,0));
                                           },
                                           children: `Abrir`,
                                         }),
@@ -20083,7 +20096,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             padding: `4px 8px`,
                                           },
                                           onClick: () => {
-                                            (c(e), l(`ficha`));
+                                            (c(e), l(`ficha`), window.scrollTo(0,0));
                                           },
                                           children: `Abrir`,
                                         }),
@@ -20162,7 +20175,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             className: `button button-outline`,
                             style: { fontSize: 10, padding: `4px 8px` },
                             onClick: () => {
-                              (c(e), l(`ficha`));
+                              (c(e), l(`ficha`), window.scrollTo(0,0));
                             },
                             children: `Abrir Ficha`,
                           }),
@@ -47704,6 +47717,8 @@ var Gg = ({ request: e, onClose: t }) => {
       [x, S] = (0, _.useState)(!1),
       [C, w] = (0, _.useState)(null),
       [masterArea,setMasterArea] = _.useState("Fichas"),
+      jogadores = _.useMemo(() => n.filter(row => !fichaNaoJogavel(row)), [n]),
+      avatarAtual = e === "avatares" ? avatarVisivel(jogadores,c,o).avatar : null,
       aplicarPontos = usePontos(_,u,r,l),
       D = (e) => {
         (b(e),
@@ -47730,7 +47745,7 @@ var Gg = ({ request: e, onClose: t }) => {
                     ? t[0].id
                     : `__all__`,
               ),
-              l(e.length > 0 ? e[0] : null),
+              l(previous => e.find(row => row.id === previous?.id) ?? e.find(row => !fichaNaoJogavel(row)) ?? e[0] ?? null),
               h(n),
               v(i));
           }
@@ -47967,7 +47982,7 @@ var Gg = ({ request: e, onClose: t }) => {
       },
       re = (e, t, n = 3, r = 0, i = !1, a = 6, o = 1, origem) => {
         let s = origem === "painel" ? "" :
-            c?.data.identification.name ||
+            (avatarAtual || c)?.data.identification?.name ||
             (u?.role === `master` ? `Mestre da Mesa` : `Viajante`),
           l = $i(o, n, a),
           d = l[0],
@@ -48111,7 +48126,11 @@ var Gg = ({ request: e, onClose: t }) => {
                 }),
                 (0, q.jsxs)(`button`, {
                   className: `nav-item ${e === `ficha` ? `is-active` : ``}`,
-                  onClick: () => t(`ficha`),
+                  onClick: () => {
+                    if (avatarAtual) l(avatarAtual);
+                    t("ficha");
+                    window.scrollTo(0,0);
+                  },
                   children: [
                     (0, q.jsx)(`i`, { children: `◇` }),
                     ` Ficha do personagem`,
@@ -48303,7 +48322,7 @@ var Gg = ({ request: e, onClose: t }) => {
             }),
             e === `avatares` &&
               (0, q.jsx)(To, {
-                characters: n.filter(row => !fichaNaoJogavel(row)),
+                characters: jogadores,
                 campaigns: i,
                 selectedCampaignId: o,
                 onSelectCampaign: s,
