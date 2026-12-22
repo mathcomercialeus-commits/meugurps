@@ -16,9 +16,14 @@ export function bonusCriacao(itens) {
   );
 }
 
-export function balancoFicha(base, gastos, bonus) {
+export function balancoFicha(base, outrosGastos, bonus, manobras = []) {
+  const custoManobras = (manobras ?? []).reduce((total, item) => {
+    const valor = Number(item?.cost);
+    return Number.isFinite(valor) && valor > 0 ? total + valor : total;
+  }, 0);
+  const gastos = outrosGastos + custoManobras;
   const orcamento = base + bonus;
-  return { gastos, orcamento, saldo: orcamento - gastos };
+  return { gastos, orcamento, saldo: orcamento - gastos, custoManobras };
 }
 
 export function resumoDesvantagens(itens, social, atributos, vontade) {

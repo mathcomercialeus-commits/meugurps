@@ -48,6 +48,7 @@ test("10 de orçamento, 5 de vantagem e 5 de desvantagem preservam o gasto", () 
     const bonus = bonusCriacao([{ cost }, { cost: 10, adquirida: true }]);
     assert.deepEqual(balancoFicha(10, 5, bonus), {
       gastos: 5,
+      custoManobras: 0,
       orcamento: 15,
       saldo: 10,
     });
@@ -56,4 +57,10 @@ test("10 de orçamento, 5 de vantagem e 5 de desvantagem preservam o gasto", () 
 test("O aviso da campanha começa acima de 45 pontos", () => {
   assert.equal(resumo([{ cost: -40 }, { cost: -5 }]).alerta, false);
   assert.equal(resumo([{ cost: -40 }, { cost: -6 }]).alerta, true);
+});
+test("Manobras somam gastos uma vez e preservam o bônus de desvantagens", () => {
+  const itens = [{ cost: 2 }, { cost: "0.5" }, { cost: "" }, { cost: -2 }];
+  assert.deepEqual(balancoFicha(10, 5, 5, itens), {
+    gastos: 7.5, orcamento: 15, saldo: 7.5, custoManobras: 2.5,
+  });
 });

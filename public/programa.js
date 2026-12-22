@@ -15940,10 +15940,11 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ),
       resumoDesv = resumoDesvantagens(c.disadvantages || [], fichaSocial, [[F,L],[I,R],[te,z],[ne,ie]], ae),
       bonusDesv = bonusCriacao(c.disadvantages || []),
-      {gastos: Ce, orcamento: we, saldo: Te} = balancoFicha(
+      {gastos: Ce, orcamento: we, saldo: Te, custoManobras} = balancoFicha(
         totalFicha(e.is_npc ? c.identification : e.data.identification),
         oe + be + V + fichaSocial.magia + fichaSocial.social + H,
         bonusDesv,
+        c.specialManeuvers,
       ),
       Ee = { st: F, dx: I, iq: te, ht: ne, will: re },
       De = c.identification?.avatar || Do;
@@ -16255,7 +16256,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           ],
                         }),
                         ],
-                        q.jsxs("div", {className:"xp-info",children:["Bônus por desvantagens",q.jsx("strong",{children:"+"+bonusDesv+" pts"})]}),
                         (0, q.jsxs)(`div`, {
                           style: {
                             display: `flex`,
@@ -16331,6 +16331,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 }),
                               ],
                             }),
+                            q.jsxs("span", {children:["Desvantagens: ", q.jsx("strong", {style:{color:"var(--gold-soft)"},children:"+"+bonusDesv+"p"})]}),
+                            q.jsxs("span", {children:["Manobras: ", q.jsx("strong", {children:custoManobras+"p"})]}),
                             (0, q.jsxs)(`span`, {
                               children: [
                                 `Saldo disponível: `,
@@ -17284,17 +17286,17 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             children: `Custo (pts):`,
                                           }),
                                           (0, q.jsx)(`input`, {
-                                            type: `number`,
+                                            type: "number", min: 0, step: "any", "aria-label":"Custo da manobra",
                                             className: `sheet-param-input`,
                                             style: { width: 50 },
-                                            value: e.cost || ``,
+                                            value: e.cost ?? "",
                                             disabled: N(`combat`),
                                             onChange: (e) =>
                                               k(
                                                 `specialManeuvers`,
                                                 t,
                                                 `cost`,
-                                                Number(e.target.value),
+                                                e.target.value === "" ? "" : Math.max(0, Number(e.target.value)),
                                               ),
                                             placeholder: `pts`,
                                           }),
@@ -17353,7 +17355,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           A(`specialManeuvers`, {
                             name: ``,
                             nh: `12`,
-                            cost: 1,
+                            cost: "",
                             description: ``,
                             page: ``,
                           }),
