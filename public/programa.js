@@ -16006,13 +16006,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         : `Salvar Ficha`,
                   ],
                 }),
-                (0, q.jsxs)(`button`, {
-                  type: `button`,
-                  className: `button button-outline`,
-                  onClick: () => window.print(),
-                  title: `Imprimir ou Salvar como PDF`,
-                  children: [(0, q.jsx)(co, { size: 14 }), ` Imprimir`],
-                }),
               ],
             }),
           ],
@@ -19890,7 +19883,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               children: `Nenhuma ficha de jogador nesta campanha.`,
                             })
                           : ce.map((e) => {
-                              let n = e.data.identification,
+                              let n = e.data.identification || {name:"Sem nome"},
                                 r = z(e) || ``;
                               return (0, q.jsxs)(
                                 `div`,
@@ -20050,7 +20043,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               children: `Nenhum NPC forjado nesta campanha.`,
                             })
                           : le.map((e) => {
-                              let n = e.data.identification,
+                              let n = e.data.identification || {name:"Sem nome"},
                                 r = z(e) || ``;
                               return (0, q.jsxs)(
                                 `div`,
@@ -20228,7 +20221,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 (0, q.jsx)(`div`, {
                   style: { maxHeight: 210, overflowY: `auto`, paddingRight: 4 },
                   children: e.map((e) => {
-                    let t = e.data.identification;
+                    let t = e.data.identification || {name:"Sem nome"};
                     return (0, q.jsxs)(
                       `div`,
                       {
