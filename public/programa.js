@@ -18653,12 +18653,10 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         }),
                       ],
                     }),
-                    q.jsxs("div",{className:"social-note",children:[
-                      q.jsx("strong",{style:{color:"var(--gold-soft)"},children:"Bônus no orçamento: +" + bonusDesv + " pts"}),
-                      " · Limite sugerido: " + resumoDesv.usados + " / " + limiteDesvantagens + " pts",
-                      q.jsx("p",{children:"5 ou −5 acrescentam 5 pontos ao orçamento. Use 1 nível para custos fixos. O limite inclui também traços sociais negativos, Vontade Fraca e atributos abaixo de 8."}),
-                      resumoDesv.alerta && q.jsx("p",{style:{color:"#ffad8c"},children:"Acima do limite sugerido de " + limiteDesvantagens + " pontos. Confira com o mestre."})
-                    ]}),
+                    resumoDesv.alerta && q.jsx("p",{
+                      className:"social-note",style:{color:"#ffad8c"},
+                      children:"Acima do limite sugerido de " + limiteDesvantagens + " pontos. Confira com o mestre."
+                    }),
                     (c.disadvantages || []).length === 0
                       ? (0, q.jsx)(`p`, {
                           className: `empty-state`,
