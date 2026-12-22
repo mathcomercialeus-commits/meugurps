@@ -16374,15 +16374,10 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         (0, q.jsxs)(`label`, {
                           children: [
                             `Dinheiro ($)`,
-                            (0, q.jsx)(`input`, {
-                              type: `number`,
-                              value: c.identification?.money ?? 1e3,
-                              disabled: N(`identification`),
-                              onChange: (e) =>
-                                D(
-                                  `identification.money`,
-                                  Number(e.target.value),
-                                ),
+                            q.jsx(CampoDinheiro, {
+                              valor: c.identification?.money ?? 1e3,
+                              disabled: N("identification"),
+                              alterar: valor => D("identification.money", valor),
                             }),
                           ],
                         }),
@@ -48612,3 +48607,32 @@ function Yg() {
 v.createRoot(document.getElementById(`root`)).render(
   (0, q.jsx)(_.StrictMode, { children: (0, q.jsx)(Yg, {}) }),
 );
+
+const formatoDinheiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 20 });
+function CampoDinheiro({ valor, disabled, alterar }) {
+  const [rascunho, editar] = _.useState(null);
+  return q.jsx("input", {
+    type: "text", inputMode: "decimal", disabled,
+    value: rascunho ?? formatoDinheiro.format(valor),
+    onBlur: () => editar(null),
+    onChange: event => {
+      const campo = event.target;
+      const texto = campo.value;
+      const antes = texto.slice(0, campo.selectionStart).replaceAll(".", "").length;
+      const limpo = texto.replaceAll(".", "");
+      if (!/^-?\d*(,\d*)?$/.test(limpo)) return;
+      const numero = Number(limpo.replace(",", "."));
+      if (Math.abs(numero) > Number.MAX_SAFE_INTEGER) return;
+      const [inteiro, fracao] = limpo.split(",");
+      const agrupado = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      const novo = agrupado + (fracao == null ? "" : "," + fracao);
+      editar(novo);
+      if (Number.isFinite(numero)) alterar(numero);
+      let pos = 0, faltam = antes;
+      while (faltam && pos < novo.length) if (novo[pos++] !== ".") faltam--;
+      if (event.nativeEvent.inputType === "deleteContentForward" && novo[pos] === ".") pos++;
+      campo.value = novo;
+      campo.setSelectionRange(pos, pos);
+    },
+  });
+}
