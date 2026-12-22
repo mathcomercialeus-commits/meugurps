@@ -48635,7 +48635,7 @@ function TituloRolagem({ registro }) {
     children: [
       nome,
       nome && motivo ? " • " : null,
-      motivo && q.jsx("span", { style: { color: "#ff7373" }, children: motivo }),
+      motivo && q.jsx("span", { style: { color: "#4169E1" }, children: motivo }),
     ],
   });
 }
