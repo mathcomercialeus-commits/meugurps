@@ -1,3 +1,4 @@
+import {tabelasMestre} from "./tabelas-mestre.js";
 import {api as K, channel as la} from "./api.js";
 var e = Object.create,
   t = Object.defineProperty,
@@ -21343,7 +21344,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         (0, q.jsxs)(`div`, {
           style: {
             display: `grid`,
-            gridTemplateColumns: `1.2fr 0.8fr`,
+            gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 350px), 1fr))`,
             gap: 16,
           },
           children: [
@@ -21359,8 +21360,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                   style: {
                     display: `flex`,
                     gap: 6,
+                    flexWrap: `wrap`,
                     marginBottom: 12,
-                    overflowX: `auto`,
                   },
                   children: [
                     (0, q.jsx)(`button`, {
@@ -21387,9 +21388,21 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       onClick: () => E(`fogo`),
                       children: `Armas de Fogo`,
                     }),
+
+                    ...Object.entries(tabelasMestre).map(([id, tabela]) =>
+                      q.jsx("button", {
+                        type: "button",
+                        className: "button " + (T === id ? "button-primary" : "button-outline"),
+                        style: {fontSize: 10, padding: "6px 10px"},
+                        "aria-pressed": T === id,
+                        onClick: () => E(id),
+                        children: tabela.aba
+                      }, id)
+                    ),
                   ],
                 }),
                 (0, q.jsxs)(`div`, {
+                  ref: (node) => { if (node && node.dataset.aba !== T) { node.scrollTop = 0; node.dataset.aba = T; } },
                   style: {
                     maxHeight: 340,
                     overflowY: `auto`,
@@ -21400,6 +21413,32 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     lineHeight: 1.6,
                   },
                   children: [
+                    tabelasMestre[T] && q.jsxs("div", {
+                      children: [
+                        q.jsx("h4", {
+                          style: {color: "var(--gold-soft)", margin: "0 0 8px"},
+                          children: tabelasMestre[T].titulo
+                        }),
+                        ...tabelasMestre[T].regras.map((texto, i) => q.jsx("p", {
+                          style: {margin: "0 0 10px"}, children: texto
+                        }, i)),
+                        q.jsx("table", {
+                          "aria-label": tabelasMestre[T].titulo,
+                          style: {width:"100%", borderCollapse:"collapse", fontSize:"inherit", lineHeight:1.6},
+                          children: q.jsx("tbody", {
+                            children: tabelasMestre[T].linhas.map(([resultado, efeito]) =>
+                              q.jsxs("tr", {
+                                style: {borderTop: "1px solid rgba(210,175,95,.22)"},
+                                children: [
+                                  q.jsx("th", {scope:"row", style:{color:"var(--gold-soft)", verticalAlign:"top", whiteSpace:"nowrap", padding:"7px 12px 7px 0"}, children: resultado}),
+                                  q.jsx("td", {style:{padding:"7px 0"}, children: efeito})
+                                ]
+                              }, resultado)
+                            )
+                          })
+                        })
+                      ]
+                    }),
                     T === `fulminante` &&
                       (0, q.jsxs)(`div`, {
                         children: [
