@@ -48339,7 +48339,7 @@ var Gg = ({ request: e, onClose: t }) => {
                 ht: { val: 13, cost: 30 },
                 will: { val: 10, cost: 0 },
               },
-              combat: { hp: 16, fatiguePhysical: 13, rd: 3 },
+              combat: { hp: 16, fatiguePhysical: 13, rd: 0 },
             });
           (r((e) => [n, ...e]),
             D(`NPC "${n.data.identification.name}" adicionado à mesa.`));
