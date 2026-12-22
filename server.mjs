@@ -240,7 +240,7 @@ app.post("/api/data", async (req, res) => {
       if (old) {
         // Uma aba anterior à correção pode reenviar a RD antiga.
         if (old.is_npc && v.data?.combat && String(v.data.combat.rd) === "3")
-          v.data.combat.rd = old.data.combat?.rd ?? 0;
+          v.data.combat.rd = 0;
         if (!m) {
           v.data.lockedSections = old.data.lockedSections || {};
           for (const [key, locked] of Object.entries(v.data.lockedSections))
