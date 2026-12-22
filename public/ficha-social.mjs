@@ -45,25 +45,25 @@ export const status = [
 ];
 const aparencias = [
   [
-    "Hedionda",
+    "Hediondo",
     -20,
     "−4 na reação de quem o vê, salvo criaturas totalmente alienígenas.",
   ],
   [
-    "Feia",
+    "Muito feio",
     -10,
     "−2 na reação de quem o vê, salvo criaturas totalmente alienígenas.",
   ],
-  ["Sem atrativos", -5, "−1 na reação da própria raça."],
+  ["Feio", -5, "−1 na reação da própria raça."],
   ["Comum", 0, "Sem modificador de reação."],
   ["Atraente", 5, "+1 na reação da própria raça."],
   [
-    "Bela",
+    "Bonito",
     15,
     "+2 para o mesmo sexo e +4 para o sexo oposto em raças iguais ou semelhantes.",
   ],
   [
-    "Muito bela",
+    "Muito bonito",
     25,
     "+2 para o mesmo sexo e +6 para o sexo oposto em raças iguais ou semelhantes.",
   ],
@@ -76,20 +76,23 @@ const nivel = (n, max) =>
 export function calcularFicha(c) {
   const r = c.reactionAdjustments || {};
   const nome = String(r.appearance || "Comum").trim();
-  const aliases = {
-    normal: "Comum",
-    bonita: "Bela",
-    bonito: "Bela",
-    belo: "Bela",
-    "muito bonita": "Muito bela",
-    "muito bonito": "Muito bela",
-    feio: "Feia",
-    hediondo: "Hedionda",
-    "pouco atraente": "Sem atrativos",
-  };
+  const aliases = new Map([
+    ["normal", "Comum"],
+    ["comun", "Comum"],
+    ["hedionda", "Hediondo"],
+    ["feia", "Muito feio"],
+    ["sem atrativos", "Feio"],
+    ["pouco atraente", "Feio"],
+    ["bonita", "Bonito"],
+    ["bela", "Bonito"],
+    ["belo", "Bonito"],
+    ["muito bonita", "Muito bonito"],
+    ["muito bela", "Muito bonito"],
+  ]);
   const aparencia = aparencias.find(
     ([a]) =>
-      a.toLowerCase() === (aliases[nome.toLowerCase()] || nome).toLowerCase(),
+      a.toLowerCase() ===
+      (aliases.get(nome.toLowerCase()) || nome).toLowerCase(),
   ) || [
     nome,
     0,
@@ -113,7 +116,9 @@ export function calcularFicha(c) {
   const freq = [1, 2, 3].includes(r.reputationFrequency)
     ? r.reputationFrequency
     : 1;
-  const reputacao = grupo ? Math.trunc((mod * 5) / grupo / freq) : 0;
+  // Fichas anteriores conservam o valor calculado até a primeira edição manual.
+  const anterior = grupo ? Math.trunc((mod * 5) / grupo / freq) : 0;
+  const reputacao = Math.trunc(Number(r.reputationPoints ?? anterior) || 0);
   const social =
     aparencia[1] + posicao[1] + carisma * 5 + (voz ? 10 : 0) + reputacao;
   const magery = nivel(c.identification?.magery, 3);
@@ -123,9 +128,6 @@ export function calcularFicha(c) {
     posicao,
     carisma,
     voz,
-    mod,
-    grupo,
-    freq,
     reputacao,
     social,
     magery,
@@ -151,18 +153,7 @@ export function campoMagia(h, f, disabled, update) {
   );
 }
 export function camposSociais(h, f, disabled, update) {
-  const {
-    r,
-    aparencia,
-    posicao,
-    carisma,
-    voz,
-    mod,
-    grupo,
-    freq,
-    reputacao,
-    social,
-  } = f;
+  const { r, aparencia, posicao, carisma, voz, reputacao, social } = f;
   const props = (key, label, parse = Number) => ({
     disabled,
     "aria-label": label,
@@ -237,35 +228,25 @@ export function camposSociais(h, f, disabled, update) {
     h(
       "label",
       null,
-      "Reputação · " + pts(reputacao),
+      "Reputação",
       h("input", {
         ...props("reputation", "Descrição da reputação", String),
         value: r.reputation || "",
-        placeholder: "Ex. Protetor dos mercadores",
+        placeholder: "Ex.: protetor dos mercadores",
       }),
     ),
-    select(
-      "reputationLevel",
-      "Modificador de reação",
-      mod,
-      [4, 3, 2, 1, 0, -1, -2, -3, -4].map((n) => [
-        n,
-        n ? sinal(n) + " · " + pts(n * 5) + " de base" : "Sem modificador",
-      ]),
-    ),
-    select("reputationGroup", "Público afetado", grupo, [
-      [1, "Todos · valor integral"],
-      [2, "Grupo grande · ½"],
-      [3, "Grupo pequeno · ⅓"],
-      [0, "Grupo raríssimo · 0 pts"],
-    ]),
-    select("reputationFrequency", "Reconhecimento", freq, [
-      [1, "Sempre · valor integral"],
-      [2, "Às vezes (10 ou menos) · ½"],
-      [3, "Ocasionalmente (7 ou menos) · ⅓"],
-    ]),
-    hint(
-      "5 pts por ±1, ajustados pelo público e pelo reconhecimento. Descarte as frações.",
+    h(
+      "label",
+      null,
+      "Pontos de reputação",
+      h("input", {
+        ...props("reputationPoints", "Pontos de reputação", (v) =>
+          v === "" ? "" : Math.trunc(Number(v)),
+        ),
+        type: "number",
+        step: 1,
+        value: r.reputationPoints === "" ? "" : reputacao,
+      }),
     ),
     h(
       "div",

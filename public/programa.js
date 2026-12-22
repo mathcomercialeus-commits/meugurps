@@ -14754,7 +14754,7 @@ var Da = {
                     color: `var(--muted)`,
                     letterSpacing: `0.08em`,
                   },
-                  children: `MULTIVERSO DE SEIS MUNDOS · GURPS 3E`,
+                  children: `Uma vida em infinitos mundos`,
                 }),
               ],
             }),
@@ -16486,7 +16486,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     (0, q.jsxs)(`p`, {
                       className: `panel-title`,
                       children: [
-                        `Ajustes de Reação & Social`,
+                        `Ajustes sociais e de reação`,
                         (0, q.jsx)(P, { section: `reaction`, title: `Reação` }),
                       ],
                     }),
@@ -16513,7 +16513,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.behavior || ``,
                           disabled: N(`interpretation`),
-                          placeholder: `ex: Observador e cauteloso`,
+                          placeholder: `Ex.: Observador e cauteloso`,
                           onChange: (e) =>
                             D(`interpretation.behavior`, e.target.value),
                         }),
@@ -16526,7 +16526,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
                           value: c.interpretation?.quirks || ``,
                           disabled: N(`interpretation`),
-                          placeholder: `ex: Anota tudo em grimório de bolso`,
+                          placeholder: `Ex.: Anota tudo em grimório de bolso`,
                           onChange: (e) =>
                             D(`interpretation.quirks`, e.target.value),
                         }),
@@ -17265,7 +17265,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                               value: c.combat?.customDamage ?? ``,
                               onChange: (e) =>
                                 D(`combat.customDamage`, e.target.value),
-                              placeholder: `ex: 8d6+2`,
+                              placeholder: `Ex.: 8d6+2`,
                               title: `Digite a fórmula de dano (ex: 6d6, 8d6+2, 10d6-1)`,
                               onKeyDown: (e) => {
                                 if (e.key === `Enter`) {
@@ -17677,7 +17677,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                                 `page`,
                                                 e.target.value,
                                               ),
-                                            placeholder: `ex: pág. 4`,
+                                            placeholder: `Ex.: pág. 4`,
                                           }),
                                         ],
                                       }),
@@ -18114,7 +18114,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                                 `school`,
                                                 e.target.value,
                                               ),
-                                            placeholder: `ex: Fogo, Luz`,
+                                            placeholder: `Ex.: Fogo, Luz`,
                                           }),
                                         ],
                                       }),
@@ -18288,7 +18288,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                                 `damage`,
                                                 e.target.value,
                                               ),
-                                            placeholder: `ex: 3d6+2`,
+                                            placeholder: `Ex.: 3d6+2`,
                                             title: `Expressão de dano: ex: 2d6, 5d6+2, 8d6-1`,
                                           }),
                                           e.damage &&
@@ -48247,7 +48247,7 @@ var Gg = ({ request: e, onClose: t }) => {
                         (0, q.jsx)(`input`, {
                           type: `text`,
                           required: !0,
-                          placeholder: `ex: Lyra Voss`,
+                          placeholder: `Ex.: Lyra Voss`,
                           value: d,
                           onChange: (e) => f(e.target.value),
                         }),
@@ -48681,7 +48681,7 @@ var Gg = ({ request: e, onClose: t }) => {
                   children: [
                     (0, q.jsx)(`strong`, { children: `HEXAEDRO` }),
                     (0, q.jsx)(`small`, {
-                      children: `Multiverso de seis mundos`,
+                      children: `Uma vida em infinitos mundos`,
                     }),
                   ],
                 }),

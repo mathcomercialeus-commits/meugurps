@@ -50,3 +50,19 @@ test("Descrição antiga não atribui pontos sem escolha do jogador", () => {
     0,
   );
 });
+test("Nomes revisados na ordem dos custos e edição da reputação", () => {
+  assert.deepEqual(
+    [
+      "Hediondo",
+      "Muito feio",
+      "Feio",
+      "Comum",
+      "Atraente",
+      "Bonito",
+      "Muito bonito",
+    ].map((appearance) => pontos({ appearance })),
+    [-20, -10, -5, 0, 5, 15, 25],
+  );
+  assert.equal(pontos({ reputationLevel: 4, reputationPoints: 0 }), 0);
+  assert.equal(pontos({ reputationLevel: 4, reputationPoints: -3 }), -3);
+});
