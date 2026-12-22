@@ -45,6 +45,9 @@ create table if not exists hexa.campaigns(id uuid primary key,created_by uuid re
 create table if not exists hexa.characters(id uuid primary key,user_id uuid references hexa.users,campaign_id uuid references hexa.campaigns on delete set null,is_npc boolean,data jsonb not null,created_at timestamptz default now(),last_edited_at timestamptz default now());
 create table if not exists hexa.logs(id uuid primary key,user_id uuid references hexa.users,character_id uuid references hexa.characters on delete cascade,entry jsonb,created_at timestamptz default now());
 create table if not exists hexa.rolls(id uuid primary key,user_id uuid references hexa.users,entry jsonb,created_at timestamptz default now());
+-- Corrige apenas a RD base herdada do antigo modelo de NPC.
+update hexa.characters set data=jsonb_set(data,'{combat,rd}','0'::jsonb)
+where is_npc and data #>> '{combat,rd}' = '3';
 delete from hexa.sessions where expires<=now();`);
 const master = await first("select * from hexa.users where master");
 if (!master)
@@ -216,6 +219,8 @@ app.post("/api/data", async (req, res) => {
         u,
         id,
       );
+    if (op === "insert" && v.is_npc && v.data?.combat)
+      v.data.combat.rd = 0;
     if (op === "insert" && (m || !v.is_npc))
       data = await rows(
         "insert into hexa.characters(id,user_id,campaign_id,is_npc,data) values($1,$2,$3,$4,$5) returning *",
@@ -233,6 +238,9 @@ app.post("/api/data", async (req, res) => {
         id,
       );
       if (old) {
+        // Uma aba anterior à correção pode reenviar a RD antiga.
+        if (old.is_npc && v.data?.combat && String(v.data.combat.rd) === "3")
+          v.data.combat.rd = old.data.combat?.rd ?? 0;
         if (!m) {
           v.data.lockedSections = old.data.lockedSections || {};
           for (const [key, locked] of Object.entries(v.data.lockedSections))

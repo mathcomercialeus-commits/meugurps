@@ -49,6 +49,23 @@ test(
     await b("data", campaign, 403);
     const [camp] = await a("data", campaign);
     const table = "characters";
+    const legacy = {
+      combat: { rd: 3, hp: 16 },
+      armory: [{ type: "armor", rd: 3, inUse: true }],
+    };
+    const [npc] = await a("data", {
+      table,
+      op: "insert",
+      value: { is_npc: true, data: legacy },
+    });
+    assert.equal(npc.data.combat.rd, 0);
+    const [saved] = await a("data", {
+      table,
+      op: "update",
+      id: npc.id,
+      value: { data: legacy },
+    });
+    assert.deepEqual(saved.data, { ...legacy, combat: { rd: 0, hp: 16 } });
     const [sheet] = await b("data", {
       table,
       op: "insert",
