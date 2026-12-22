@@ -1355,7 +1355,6 @@ textarea.conduta-texto {
  .ficha-paineis .bloco-desvantagens{grid-area:des}
  .bloco-retrato article{display:flex;flex-direction:column;height:100%;padding:0!important}
  .ficha-abas .bloco-retrato .portrait-box{aspect-ratio:auto;flex:1;min-height:130px}
- .bloco-retrato .portrait-box img{object-position:center 34%}
  .bloco-retrato article>div:last-child{padding:7px!important}
  .ficha-abas :is(.bloco-social,.bloco-origem) :is(input,select,textarea){padding:6px 8px;font-size:14px}
  .ficha-abas .bloco-origem label{margin-top:7px}
@@ -1386,3 +1385,23 @@ textarea.conduta-texto {
  .ficha-abas .bloco-origem textarea{height:46px}
  .ficha-abas .bloco-pontos .xp-info{flex-direction:column;align-items:start}
 }
+
+/* Retrato inteiro, com identificação fora da imagem */
+.ficha-abas .portrait-box{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:minmax(0,1fr) auto;
+ background:radial-gradient(ellipse at center,#262530,#0b0b10);
+}
+.ficha-abas .portrait-box .portrait-img{
+ grid-area:1/1/2/-1;min-height:0;min-width:0;
+ object-fit:contain;object-position:center;transform:none;filter:none;
+}
+.ficha-abas .portrait-box .portrait-overlay{
+ position:static;grid-area:2/1;min-width:0;padding:5px 10px;
+ background:#101016;border-top:1px solid var(--line);
+}
+.ficha-abas .portrait-box>div:first-child{
+ position:static!important;grid-area:2/2;display:flex;align-items:center;
+ padding-right:8px;background:#101016;border-top:1px solid var(--line);
+}
+.ficha-abas .portrait-name-input{font-size:16px!important}
