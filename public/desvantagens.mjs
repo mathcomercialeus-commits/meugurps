@@ -1,3 +1,4 @@
+export const limiteDesvantagens = 45;
 // GURPS Lite 3e (junho de 2003), pp. 11 e 21.
 // As fichas anteriores registravam apenas o custo total de cada linha.
 export function custoDesvantagem(item) {
@@ -33,7 +34,7 @@ export function resumoDesvantagens(itens, social, atributos, vontade) {
     ...atributos.filter(([nivel]) => nivel < 8).map(([, custo]) => custo),
   ].filter((valor) => valor < 0);
   const usados = negativos.reduce((soma, valor) => soma - valor, 0);
-  return { total, usados, alerta: usados > 40 && negativos.length > 1 };
+  return { total, usados, alerta: usados > limiteDesvantagens && negativos.length > 1 };
 }
 
 export function camposDesvantagem(h, item, disabled, salvar) {

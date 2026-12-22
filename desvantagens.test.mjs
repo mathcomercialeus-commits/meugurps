@@ -31,7 +31,7 @@ test("Níveis multiplicam o custo e desvantagens adquiridas não concedem pontos
     -15,
   );
 });
-test("A referência de 40 pontos não duplica créditos nem corta uma desvantagem única", () => {
+test("A referência de 45 pontos não duplica créditos nem corta uma desvantagem única", () => {
   assert.equal(resumo([{ cost: -50 }]).alerta, false);
   const r = resumo(
     [{ cost: -20 }],
@@ -52,4 +52,8 @@ test("10 de orçamento, 5 de vantagem e 5 de desvantagem preservam o gasto", () 
       saldo: 10,
     });
   }
+});
+test("O aviso da campanha começa acima de 45 pontos", () => {
+  assert.equal(resumo([{ cost: -40 }, { cost: -5 }]).alerta, false);
+  assert.equal(resumo([{ cost: -40 }, { cost: -6 }]).alerta, true);
 });
