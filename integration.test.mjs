@@ -95,10 +95,57 @@ test(
       op: "insert",
       value: {
         campaign_id: camp.id,
-        data: { identification: { name: "Teste" } },
+        data: {
+          identification: {
+            name: "Teste",
+            totalPoints: 999,
+            experiencePoints: 999,
+          },
+        },
       },
     });
     const id = sheet.id;
+    assert.equal(sheet.data.identification.totalPoints, 0);
+    const manage = { id, action: "budget", amount: 120, version: 0 };
+    await b("points", manage, 403);
+    await b("points", { id, action: "claim", version: 0 }, 409);
+    assert.equal((await a("points", manage)).budget, 120);
+    await b("points", { ...manage, action: "grant", version: 1 }, 403);
+    await a("points", { id, action: "grant", version: 1, amount: 8 });
+    await a("points", { id, action: "cancel", version: 2 });
+    await b("points", { id, action: "claim", version: 3 }, 409);
+    await a("points", { id, action: "grant", version: 3, amount: 4 });
+    await a("points", { id, action: "grant", version: 4, amount: 6 });
+    await c("points", { id, action: "claim", version: 5 }, 409);
+    const claim = { id, action: "claim", version: 5 };
+    const results = await Promise.allSettled([
+      b("points", claim),
+      b("points", claim),
+    ]);
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+    assert.equal(
+      results.find((r) => r.status === "fulfilled").value.claimed,
+      10,
+    );
+    await b("points", { ...claim, version: 6 }, 409);
+    const [stale] = await b("data", {
+      table,
+      op: "update",
+      id,
+      value: {
+        data: {
+          identification: {
+            name: "Teste",
+            totalPoints: 5000,
+            experiencePoints: 1000,
+          },
+        },
+      },
+    });
+    assert.equal(stale.data.identification.totalPoints, 120);
+    assert.equal(stale.data.identification.experiencePoints, 10);
+    assert.equal(stale.pending_xp, 0);
+
     assert.equal((await c("data", { table, id, op: "read" })).length, 0);
     await c("data", { table, id, op: "update", value: { data: {} } }, 403);
     assert.equal(

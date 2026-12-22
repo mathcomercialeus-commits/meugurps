@@ -53,6 +53,8 @@ create unique index if not exists region_name on hexa.places(lower(name)) where 
 create unique index if not exists city_name on hexa.places(parent_id,lower(name)) where parent_id is not null;
 alter table hexa.characters add column if not exists place_id uuid references hexa.places(id) on delete restrict;
 alter table hexa.characters add column if not exists monster boolean not null default false;
+alter table hexa.characters add column if not exists pending_xp integer not null default 0;
+alter table hexa.characters add column if not exists xp_version integer not null default 0;
 -- Corrige apenas a RD base herdada do antigo modelo de NPC.
 update hexa.characters set data=jsonb_set(data,'{combat,rd}','0'::jsonb)
 where is_npc and data #>> '{combat,rd}' = '3';
@@ -177,6 +179,8 @@ app.get("/api/live", (req, res) => {
   res.set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" });
   res.write(": conectado\n\n");
   res.token = req.token;
+  res.uid = req.user.id;
+  res.master = req.user.master;
   streams.add(res);
   const timer = setInterval(
     () =>
@@ -269,6 +273,77 @@ app.post("/api/atlas", async (req, res) => {
     throw err;
   }
 });
+const pointFields = `id,user_id,pending_xp,xp_version,
+  data#>'{identification,totalPoints}' as budget,
+  data#>'{identification,experiencePoints}' as claimed`;
+app.get("/api/points", async (req, res) => {
+  res.json(
+    await rows(
+      "select " +
+        pointFields +
+        " from hexa.characters where not is_npc and ($1 or user_id=$2)",
+      req.user.master,
+      req.user.id,
+    ),
+  );
+});
+app.post("/api/points", async (req, res) => {
+  const { id, action, amount, version } = req.body;
+  const { master, id: uid } = req.user;
+  if (!Number.isSafeInteger(version) || version < 0)
+    return fail(res, "Atualize a ficha.");
+  let result;
+  if (action === "claim") {
+    result = await first(
+      `update hexa.characters set
+   data=jsonb_set(data,'{identification,experiencePoints}',to_jsonb(coalesce((data#>>'{identification,experiencePoints}')::numeric,0)+pending_xp)),
+   pending_xp=0,xp_version=xp_version+1
+   where id=$1 and user_id=$2 and not is_npc and pending_xp>0 and xp_version=$3
+   returning ${pointFields}`,
+      id,
+      uid,
+      version,
+    );
+  } else {
+    if (!master) return fail(res, "Somente o mestre pode liberar pontos.", 403);
+    if (!["budget", "grant", "cancel"].includes(action))
+      return fail(res, "Operação inválida.");
+    if (
+      action !== "cancel" &&
+      (!Number.isSafeInteger(amount) ||
+        amount < (action === "grant" ? 1 : 0) ||
+        amount > 1000000)
+    )
+      return fail(res, "Informe um número inteiro válido.");
+    if (action === "budget")
+      result = await first(
+        `update hexa.characters set
+ data=jsonb_set(data,'{identification}',coalesce(data->'identification','{}'::jsonb)||jsonb_build_object('totalPoints',$3::integer)),
+ xp_version=xp_version+1 where id=$1 and not is_npc and xp_version=$2 returning ${pointFields}`,
+        id,
+        version,
+        amount,
+      );
+    else
+      result = await first(
+        `update hexa.characters set pending_xp=case when $3::integer=0 then 0 else pending_xp+$3 end,
+ xp_version=xp_version+1 where id=$1 and not is_npc and xp_version=$2 returning ${pointFields}`,
+        id,
+        version,
+        action === "cancel" ? 0 : amount,
+      );
+  }
+  if (!result)
+    return fail(
+      res,
+      "Nenhuma autorização disponível ou saldo alterado. Confira os pontos e tente novamente.",
+      409,
+    );
+  for (const client of streams)
+    if (client.master || client.uid === result.user_id)
+      client.write("event: points\ndata: " + JSON.stringify(result) + "\n\n");
+  res.json(result);
+});
 app.post("/api/data", async (req, res) => {
   const { table, op, id = null, value: v = {} } = req.body,
     { id: u, master: m } = req.user;
@@ -282,6 +357,13 @@ app.post("/api/data", async (req, res) => {
         u,
         id,
       );
+    if (op === "insert" && !v.is_npc && v.data) {
+      v.data.identification = {
+        ...v.data.identification,
+        totalPoints: 0,
+        experiencePoints: 0,
+      };
+    }
     if (op === "insert" && v.is_npc && v.data?.combat) v.data.combat.rd = 0;
     if (op === "insert" && (m || !v.is_npc))
       data = await rows(
@@ -294,6 +376,10 @@ app.post("/api/data", async (req, res) => {
         m && v.is_npc ? v.place_id || null : null,
         !!(m && v.is_npc && v.monster),
       );
+    if (op === "insert" && data?.[0] && !data[0].is_npc)
+      for (const client of streams)
+        if (client.master && client.uid !== u)
+          client.write("event: new-player\ndata: " + JSON.stringify({ id: data[0].id }) + "\n\n");
     if (op === "update") {
       const old = await first(
         "select * from hexa.characters" + where,
@@ -309,6 +395,14 @@ app.post("/api/data", async (req, res) => {
           v.data.lockedSections = old.data.lockedSections || {};
           for (const [key, locked] of Object.entries(v.data.lockedSections))
             if (locked) v.data[key] = old.data[key];
+        }
+        // Ordinary saves, including stale tabs, cannot grant or spend XP.
+        if (!old.is_npc) {
+          v.data.identification = {
+            ...v.data.identification,
+            totalPoints: old.data.identification?.totalPoints ?? 100,
+            experiencePoints: old.data.identification?.experiencePoints ?? 0,
+          };
         }
         data = await rows(
           "update hexa.characters set data=$4,campaign_id=$5,last_edited_at=now()" +

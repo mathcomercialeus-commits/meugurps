@@ -1,3 +1,5 @@
+import {ColarImagem} from "./colar-imagem.js";
+import {PontosMestre,Resgate,totalFicha,usePontos} from "./pontos.js";
 import {Atlas} from "./atlas.js";
 import {request as atlasRequest} from "./api.js";
 import {defesas,campoDP,painelDP} from "./protecao.mjs";
@@ -15290,7 +15292,7 @@ var Da = {
                           children: [
                             (0, q.jsx)(`span`, { children: `Pontos totais` }),
                             (0, q.jsx)(`b`, {
-                              children: y?.totalPoints ?? 100,
+                              children: totalFicha(y),
                             }),
                           ],
                         }),
@@ -15673,6 +15675,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
     },
   ],
   ko = ({
+    aplicarPontos,dono,
     character: e,
     onSave: t,
     isMaster: n,
@@ -15937,7 +15940,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         0,
       ),
       Ce = oe + be + V + fichaSocial.magia + fichaSocial.social + H + Se,
-      we = c.identification?.totalPoints ?? 100,
+      we = totalFicha(e.is_npc ? c.identification : e.data.identification),
       Te = we - Ce,
       Ee = { st: F, dx: I, iq: te, ht: ne, will: re },
       De = c.identification?.avatar || Do;
@@ -16174,7 +16177,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       className: `panel-title`,
                       children: [
                         `Balanço de Pontos & XP`,
-                        (0, q.jsx)(P, { section: `xp`, title: `Experiência` }),
+                        e.is_npc && (0, q.jsx)(P, { section: `xp`, title: `Experiência` }),
                       ],
                     }),
                     (0, q.jsxs)(`div`, {
@@ -16184,6 +16187,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         gap: 8,
                       },
                       children: [
+                        !e.is_npc ? q.jsx(Resgate,{react:_,entry:e,apply:aplicarPontos,owner:dono},e.id) : [
                         (0, q.jsxs)(`div`, {
                           style: {
                             display: `flex`,
@@ -16198,7 +16202,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                             (0, q.jsx)(`input`, {
                               type: `number`,
-                              value: we,
+                              value: c.identification?.totalPoints ?? 100,
                               disabled: N(`xp`),
                               onChange: (e) =>
                                 D(
@@ -16247,6 +16251,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                           ],
                         }),
+                        ],
                         (0, q.jsxs)(`div`, {
                           style: {
                             display: `flex`,
@@ -16260,7 +16265,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           children: [
                             (0, q.jsx)(`span`, {
                               style: { fontSize: 12, fontWeight: 600 },
-                              children: `Total Gastos:`,
+                              children: `Pontos gastos:`,
                             }),
                             (0, q.jsxs)(`span`, {
                               style: {
@@ -18904,6 +18909,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                   },
                   children: `Trocar Foto do Avatar`,
                 }),
+                q.jsx(ColarImagem,{react:_,usar:url=>{
+                  D("identification.avatar",url);m(false);g("");a("Imagem aplicada à ficha.");
+                }}),
                 (0, q.jsxs)(`div`, {
                   style: {
                     marginBottom: 20,
@@ -19442,6 +19450,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
     });
   },
   Ao = ({
+    aplicarPontos,
     characters: e,
     campaigns: t,
     selectedCampaignId: n,
@@ -19824,6 +19833,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                 }),
               ],
             }),
+            q.jsx(PontosMestre,{react:_,rows:se.filter(row=>!row.is_npc),apply:aplicarPontos}),
             (0, q.jsxs)(`div`, {
               style: {
                 display: `grid`,
@@ -47900,6 +47910,7 @@ var Gg = ({ request: e, onClose: t }) => {
       [x, S] = (0, _.useState)(!1),
       [C, w] = (0, _.useState)(null),
       { time: T, formatTime: E } = Ma(),
+      aplicarPontos = usePontos(_,u,r,l),
       D = (e) => {
         (b(e),
           setTimeout(() => {
@@ -47935,6 +47946,24 @@ var Gg = ({ request: e, onClose: t }) => {
           p(!1);
         }
       };
+    _.useEffect(() => {
+      if (u?.role !== "master") return;
+      let active = true;
+      const add = async event => {
+        try {
+          const entry = await Da.getCharacterById(event.detail.id);
+          if (active && entry)
+            r(old => old.some(row => row.id === entry.id) ? old : [...old, entry]);
+        } catch (error) {
+          console.error("Erro ao carregar nova ficha", error);
+        }
+      };
+      window.addEventListener("hexa-new-player", add);
+      return () => {
+        active = false;
+        window.removeEventListener("hexa-new-player", add);
+      };
+    }, [u?.id, u?.role]);
     ((0, _.useEffect)(() => {
       O();
     }, []),
@@ -48511,6 +48540,7 @@ var Gg = ({ request: e, onClose: t }) => {
             }),
             e === `ficha` &&
               (0, q.jsx)(ko, {
+                aplicarPontos,dono:c?.user_id===u.id,
                 character: c,
                 onSave: A,
                 isMaster: R,
@@ -48523,6 +48553,7 @@ var Gg = ({ request: e, onClose: t }) => {
             e === `mestre` &&
               (R
                 ? (0, q.jsx)(Ao, {
+                    aplicarPontos,
                     characters: n,
                     campaigns: i,
                     selectedCampaignId: o,

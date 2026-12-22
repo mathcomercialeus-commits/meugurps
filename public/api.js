@@ -21,6 +21,17 @@ const listeners = new Set();
 function connect() {
   if (live) return;
   live = new EventSource("/api/live");
+  live.addEventListener("new-player", (e) =>
+    window.dispatchEvent(
+      new CustomEvent("hexa-new-player", { detail: JSON.parse(e.data) }),
+    ),
+  );
+  live.addEventListener("points", (e) =>
+    window.dispatchEvent(
+      new CustomEvent("hexa-pontos", { detail: JSON.parse(e.data) }),
+    ),
+  );
+  live.onopen = () => window.dispatchEvent(new Event("hexa-refresh"));
   live.onmessage = (e) => {
     for (const callback of listeners) callback({ payload: JSON.parse(e.data) });
   };
