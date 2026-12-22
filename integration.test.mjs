@@ -34,6 +34,7 @@ test(
       assert.equal(
         (
           await user("auth/register", {
+            invite: (await a("security", { action: "invite" })).code,
             email: randomUUID() + "@example.org",
             password: randomUUID(),
             role: "master",
@@ -221,6 +222,51 @@ test(
       (await a("data", { table: "dice_rolls", op: "read" }))[0].total,
       12,
     );
+    await b("security", undefined, 403);
+    await b("security", { action: "invite" }, 403);
+    await b("data", { table, op: "delete", id: other.id });
+    assert.equal(
+      (await c("data", { table, id: other.id, op: "read" })).length,
+      1,
+    );
+    const create = {
+      table,
+      op: "insert",
+      value: { data: { identification: { name: "Teste de limite" } } },
+    };
+    for (let j = 0; j < 3; j++) await b("data", create);
+    const pair = await Promise.allSettled([
+      b("data", create),
+      b("data", create),
+    ]);
+    assert.equal(pair.filter((r) => r.status === "fulfilled").length, 1);
+    await b("data", create, 409);
+    assert.equal((await b("data", { table, op: "read" })).length, 5);
+    for (let attempt = 8; attempt <= 10; attempt++)
+      await b("data", create, 409);
+    await b("data", create, 429);
+    const credentials = {
+      email: randomUUID() + "@example.org",
+      password: randomUUID(),
+    };
+    const d = client();
+    await d("auth/register", credentials, 403);
+    const revoked = await a("security", { action: "invite" });
+    await a("security", { action: "revoke", id: revoked.id });
+    await d("auth/register", { ...credentials, invite: revoked.code }, 403);
+    const invite = (await a("security", { action: "invite" })).code;
+    await d("auth/register", { ...credentials, invite });
+    await client()(
+      "auth/register",
+      { ...credentials, invite, email: randomUUID() + "@example.org" },
+      403,
+    );
+    const uid = (await d("me")).id;
+    await a("security", { action: "suspend", id: uid });
+    await d("me", undefined, 401);
+    await d("auth/login", credentials, 403);
+    await a("security", { action: "resume", id: uid });
+    await d("auth/login", credentials);
     await b("logout", {});
     await b("me", undefined, 401);
   },

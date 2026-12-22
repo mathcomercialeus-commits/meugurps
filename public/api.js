@@ -50,7 +50,7 @@ async function login(action, { email, password, options }) {
     const user = await request("auth/" + action, {
       email,
       password,
-      name: options?.data?.name,
+      name: options?.data?.name, invite:options?.data?.invite,
     });
     connect();
     return { data: { user, session: { user } } };

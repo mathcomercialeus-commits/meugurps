@@ -1,3 +1,4 @@
+import {Seguranca} from "./seguranca.js";
 import {ColarImagem} from "./colar-imagem.js";
 import {PontosMestre,Resgate,totalFicha,usePontos} from "./pontos.js";
 import {Atlas} from "./atlas.js";
@@ -13550,7 +13551,7 @@ var Da = {
       }
       return { user: null, error: `Serviço de autenticação indisponível.` };
     },
-    async register(e, t, n) {
+    async register(e, t, n, invite) {
       let r = e.trim().toLowerCase();
       if (!r || !t) return { user: null, error: `Preencha todos os campos.` };
       if (t.length < 8)
@@ -13562,7 +13563,7 @@ var Da = {
         let { data: e, error: i } = await K.auth.signUp({
           email: r,
           password: t,
-          options: { data: { name: n || r.split(`@`)[0] } },
+          options: { data: { invite, name: n || r.split(`@`)[0] } },
         });
         return i
           ? i.message.includes(`already registered`)
@@ -14833,6 +14834,7 @@ var Da = {
             (0, q.jsxs)(`form`, {
               onSubmit: async (a) => {
                 (a.preventDefault(), h(null), v(null));
+                const code = a.currentTarget.elements.invite?.value;
                 let s = i.trim();
                 if (!s || !o) {
                   h(`Por favor, informe seu e-mail e senha.`);
@@ -14850,7 +14852,7 @@ var Da = {
                       error: i,
                       needsConfirmation: a,
                       message: l,
-                    } = await Da.register(s, o, c.trim());
+                    } = await Da.register(s, o, c.trim(),code);
                     i
                       ? (h(i), t(`Erro no cadastro: ${i}`))
                       : a && l
@@ -14877,6 +14879,7 @@ var Da = {
               },
               style: { display: `grid`, gap: 14 },
               children: [
+                n === `register` && q.jsxs("label",{children:["Código de convite",q.jsx("input",{name:"invite",required:true,autoComplete:"off",placeholder:"Código fornecido pelo mestre"})]}),
                 n === `register` &&
                   (0, q.jsxs)(`div`, {
                     children: [
@@ -19546,7 +19549,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         f?.(i, r, t.diceCount, t.modifier, !1, t.diceSides, t.repeatCount);
       };
     const [area, setArea] = _.useState("Fichas");
-    const areas = ["Fichas", "XP", "Sessão", "Dados", "Tabelas", "Registro"];
+    const areas = ["Fichas", "XP", "Sessão", "Dados", "Tabelas", "Registro","Segurança"];
     const pane = (name, children) => q.jsx("div", {
       hidden: area !== name, className: "gm-pane", children
     }, name);
@@ -20969,6 +20972,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
 
         ),
+        pane("Segurança",q.jsx(Seguranca,{react:_,active:area==="Segurança"})),
         pane("Registro",
             (0, q.jsxs)(`article`, {
               className: `panel`,
@@ -47768,7 +47772,8 @@ var Gg = ({ request: e, onClose: t }) => {
                   (e.preventDefault(), m(!0));
                   try {
                     if (a) {
-                      let { user: e, error: n } = await Da.register(s, l, d);
+                      const inviteCode = e.currentTarget.elements.invite?.value;
+                      let { user: e, error: n } = await Da.register(s, l, d, inviteCode);
                       n
                         ? i(`Erro no cadastro: ${n}`)
                         : (r(e),
@@ -47804,6 +47809,7 @@ var Gg = ({ request: e, onClose: t }) => {
                         }),
                       ],
                     }),
+                  a && q.jsxs("label",{children:["Código de convite",q.jsx("input",{name:"invite",required:true,autoComplete:"off",placeholder:"Código fornecido pelo mestre"})]}),
                   (0, q.jsxs)(`label`, {
                     children: [
                       `E-mail de Acesso`,

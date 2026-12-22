@@ -21,7 +21,15 @@ Para trocar a senha do mestre, altere ADMIN_PASSWORD e reinicie o serviço. Sess
 
 ## Escopo
 
-Há uma mesa compartilhada. O cadastro de jogadores é aberto e dispensa confirmação por e-mail. Todos os cadastrados veem campanhas e rolagens. Fichas ficam disponíveis para o dono e o mestre. Não há recuperação automática de senha por e-mail. A transmissão ao vivo usa Server-Sent Events em uma única instância. Faça backups do PostgreSQL antes de mudanças.
+Há uma mesa compartilhada. Novas contas exigem um convite de uso único com validade de 24 horas. O e-mail não é verificado. Todos os cadastrados veem campanhas e rolagens. Fichas ficam disponíveis para o dono e o mestre. Não há recuperação automática de senha por e-mail. A transmissão ao vivo usa Server-Sent Events em uma única instância. Faça backups do PostgreSQL antes de mudanças.
+
+## Segurança da mesa
+
+Em **Painel do mestre → Segurança**, gere um código por pessoa e envie em particular. O servidor guarda apenas o resumo do código. Revogue convites não usados. Suspenda uma conta para invalidar as sessões e impedir novos acessos sem excluir fichas. Reativar exige novo login.
+
+A cota de 5 fichas por jogador vale para todas as campanhas juntas e é verificada no PostgreSQL em transação. Fichas anteriores são preservadas. O mestre não consome a cota. O servidor também limita cada jogador a 10 tentativas de criação por hora, 60 atualizações de ficha por minuto, 180 chamadas autenticadas por minuto, 6 conexões ao vivo e 1.200 registros de rolagem e auditoria por dia. Por IP há 600 chamadas de API por minuto e 35 tentativas de autenticação por 10 minutos. Os limites de frequência ficam em memória por instância e reiniciam com o processo. A cota de fichas e os bloqueios persistem.
+
+O JSON do painel não contém todo o banco. Verifique a janela de recuperação no painel do Render, mantenha exportações PostgreSQL em armazenamento separado e teste restaurações em um banco isolado antes de qualquer troca. Restrinja acesso ao GitHub e Render com autenticação de dois fatores.
 
 ## Teste de integração
 

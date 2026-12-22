@@ -39,6 +39,8 @@ const hash = async (p, s = randomBytes(16).toString("hex")) =>
 await rows(`
 create schema if not exists hexa;
 create table if not exists hexa.users(id uuid primary key,email text unique not null,name text not null,password text not null,master boolean not null default false);
+alter table hexa.users add column if not exists suspended boolean not null default false;
+create table if not exists hexa.invites(id uuid primary key, token text unique not null, expires timestamptz not null);
 create unique index if not exists one_master on hexa.users(master) where master;
 create table if not exists hexa.sessions(token text primary key,uid uuid references hexa.users,expires timestamptz not null);
 create table if not exists hexa.campaigns(id uuid primary key,created_by uuid references hexa.users,name text,description text,created_at timestamptz default now());
@@ -56,6 +58,9 @@ alter table hexa.characters add column if not exists monster boolean not null de
 alter table hexa.characters add column if not exists locked_xp integer not null default 0;
 alter table hexa.characters add column if not exists pending_xp integer not null default 0;
 alter table hexa.characters add column if not exists xp_version integer not null default 0;
+create index if not exists character_owner on hexa.characters(user_id);
+create index if not exists rolls_recent on hexa.rolls(created_at desc);
+create index if not exists logs_recent on hexa.logs(created_at desc);
 -- Corrige apenas a RD base herdada do antigo modelo de NPC.
 update hexa.characters set data=jsonb_set(data,'{combat,rd}','0'::jsonb)
 where is_npc and data #>> '{combat,rd}' = '3';
@@ -87,6 +92,23 @@ app.get("/health", async (req, res) => {
   await rows("select 1");
   res.sendStatus(200);
 });
+function throttle(limit, windowMs, account = false) {
+  return rateLimit({
+    limit,
+    windowMs,
+    standardHeaders: true,
+    legacyHeaders: false,
+    ...(account
+      ? { keyGenerator: (req) => req.user.id, skip: (req) => req.user.master }
+      : {}),
+    handler: (req, res) =>
+      fail(
+        res,
+        "Muitas solicitações. Aguarde um pouco e tente novamente.",
+        429,
+      ),
+  });
+}
 app.use(express.static("public", { maxAge: 0 }), cookieParser());
 app.use(
   "/api",
@@ -99,7 +121,7 @@ app.use(
       return res.sendStatus(403);
     next();
   },
-  express.json({ limit: "3mb" }),
+  throttle(600, 60000),
 );
 const fail = (res, message, status = 400) =>
   res.status(status).json({ error: { message } });
@@ -117,15 +139,16 @@ const profile = ({ id, email, name, master }) => ({
 });
 app.post(
   "/api/auth/:action",
-  rateLimit({ windowMs: 600000, limit: 35 }),
+  throttle(35, 600000),
+  express.json({ limit: "8kb", inflate: false }),
   async (req, res) => {
     const { password, name } = req.body,
       mail = String(req.body.email || "")
         .trim()
         .toLowerCase();
     if (
-      !/^\S+@\S+\.\S+$/.test(mail) ||
       mail.length > 254 ||
+      !/^\S+@\S+\.\S+$/.test(mail) ||
       typeof password !== "string" ||
       password.length < 8 ||
       password.length > 512
@@ -136,20 +159,42 @@ app.post(
       );
     let u;
     if (req.params.action === "register") {
-      u = await first(
-        "insert into hexa.users(id,email,name,password) values($1,$2,$3,$4) on conflict do nothing returning *",
-        randomUUID(),
-        mail,
-        String(name || mail.split("@")[0]).slice(0, 100),
-        await hash(password),
-      );
-      if (!u) return fail(res, "E-mail já cadastrado.");
+      const invite = digest(String(req.body.invite || "").trim());
+      const invalid = () =>
+        fail(
+          res,
+          "Convite inválido, expirado ou já usado. Peça outro ao mestre.",
+          403,
+        );
+      if (
+        !(await first(
+          "select 1 from hexa.invites where token=$1 and expires>now()",
+          invite,
+        ))
+      )
+        return invalid();
+      try {
+        u = await first(
+          `with used as (delete from hexa.invites where token=$5 and expires>now() returning id)
+           insert into hexa.users(id,email,name,password) select $1,$2,$3,$4 from used returning *`,
+          randomUUID(),
+          mail,
+          String(name || mail.split("@")[0]).slice(0, 100),
+          await hash(password),
+          invite,
+        );
+      } catch (err) {
+        if (err.code === "23505") return fail(res, "E-mail já cadastrado.");
+        throw err;
+      }
+      if (!u) return invalid();
     } else {
       u = await first("select * from hexa.users where email=$1", mail);
       const check = await hash(password, u?.password.split(":")[0]);
       if (!u || !timingSafeEqual(Buffer.from(check), Buffer.from(u.password)))
         return fail(res, "E-mail ou senha incorretos.", 401);
     }
+    if (u.suspended) return fail(res, "Conta suspensa pelo mestre.", 403);
     const token = randomBytes(32).toString("hex");
     await rows(
       "insert into hexa.sessions values($1,$2,now()+interval '7 days')",
@@ -164,11 +209,60 @@ app.post(
 app.use("/api", async (req, res, next) => {
   req.token = digest(req.cookies.hexa || "");
   req.user = await first(
-    "select u.id,email,name,master,expires from hexa.users u join hexa.sessions s on u.id=s.uid where token=$1 and expires>now()",
+    "select u.id,email,name,master,expires from hexa.users u join hexa.sessions s on u.id=s.uid where token=$1 and expires>now() and not u.suspended",
     req.token,
   );
   if (!req.user) return fail(res, "Entre novamente.", 401);
   next();
+});
+app.use("/api", throttle(180, 60000, true), (req, res, next) =>
+  express.json({
+    limit: req.path === "/data" ? "3mb" : "64kb",
+    inflate: false,
+  })(req, res, next),
+);
+app.use("/api/security", (req, res, next) =>
+  req.user.master ? next() : fail(res, "Área exclusiva do mestre.", 403),
+);
+app.get("/api/security", async (req, res) => {
+  const players =
+    await rows(`select u.id,u.name,u.email,u.suspended,count(c.id)::int as total
+    from hexa.users u left join hexa.characters c on c.user_id=u.id
+    where not u.master group by u.id order by u.name`);
+  const invites = await rows(
+    "select id,expires from hexa.invites where expires>now() order by expires desc",
+  );
+  res.json({ players, invites });
+});
+app.post("/api/security", async (req, res) => {
+  const { action, id } = req.body;
+  if (action === "invite") {
+    const code = randomBytes(18).toString("base64url");
+    await rows("delete from hexa.invites where expires<=now()");
+    const row = await first(
+      "insert into hexa.invites values($1,$2,now()+interval '24 hours') returning id,expires",
+      randomUUID(),
+      digest(code),
+    );
+    return res.json({ ...row, code });
+  }
+  if (action === "revoke") {
+    await rows("delete from hexa.invites where id=$1", id);
+    return res.json({});
+  }
+  if (!["suspend", "resume"].includes(action))
+    return fail(res, "Operação inválida.");
+  const suspended = action === "suspend";
+  const changed = await first(
+    `with updated as (update hexa.users set suspended=$2 where id=$1 and not master returning id),
+    ended as (delete from hexa.sessions where uid in (select id from updated) returning uid)
+    select id from updated`,
+    id,
+    suspended,
+  );
+  if (!changed) return fail(res, "Jogador não encontrado.", 404);
+  for (const stream of streams) if (stream.uid === changed.id) stream.end();
+  res.json(changed);
 });
 app.get("/api/me", (req, res) => res.json(profile(req.user)));
 app.post("/api/logout", async (req, res) => {
@@ -177,6 +271,8 @@ app.post("/api/logout", async (req, res) => {
   res.clearCookie("hexa", cookie).json({});
 });
 app.get("/api/live", (req, res) => {
+  if ([...streams].filter((s) => s.uid === req.user.id).length >= 6)
+    return fail(res, "Feche outra aba do jogo para reconectar.", 429);
   res.set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" });
   res.write(": conectado\n\n");
   res.token = req.token;
@@ -195,30 +291,60 @@ app.get("/api/live", (req, res) => {
     streams.delete(res);
   });
 });
-app.post(
-  "/api/live",
-  rateLimit({ windowMs: 60000, limit: 180 }),
-  (req, res) => {
-    const { event, payload, senderId } = req.body;
-    if (
-      ![
-        "dice_roll",
-        "dice_roll_live",
-        ...(req.user.master
-          ? ["timer_sync", "section_lock", "dice_history_clear"]
-          : []),
-      ].includes(event) ||
-      JSON.stringify(req.body).length > 64000
-    )
-      return res.sendStatus(403);
-    for (const s of streams)
-      if (s.token !== req.token)
-        s.write(
-          "data: " + JSON.stringify({ event, payload, senderId }) + "\n\n",
-        );
-    res.json({});
-  },
-);
+const validDice = (dice) =>
+  Array.isArray(dice) && dice.length <= 30 && dice.every(Number.isFinite);
+function validRoll(v) {
+  return (
+    Number.isFinite(v?.total) &&
+    [
+      v.character_name,
+      v.test_name,
+      v.detail,
+      v.result_type,
+      v.id,
+      v.created_at,
+    ].every((t) => t == null || typeof t === "string") &&
+    (v.rolls == null || validDice(v.rolls))
+  );
+}
+function validLiveRoll(v) {
+  return (
+    typeof v?.label === "string" &&
+    typeof v.characterName === "string" &&
+    Number.isInteger(v.diceCount) &&
+    v.diceCount >= 1 &&
+    v.diceCount <= 30 &&
+    Number.isInteger(v.diceSides) &&
+    v.diceSides >= 2 &&
+    v.diceSides <= 1000 &&
+    validDice(v.predeterminedRolls) &&
+    (v.repeatGroups == null ||
+      (Array.isArray(v.repeatGroups) &&
+        v.repeatGroups.length <= 20 &&
+        v.repeatGroups.every(validDice))) &&
+    [v.modifier, v.targetNH].every((n) => n == null || Number.isFinite(n))
+  );
+}
+app.post("/api/live", throttle(75, 60000, true), (req, res) => {
+  const { event, payload, senderId } = req.body;
+  if (
+    ![
+      "dice_roll",
+      "dice_roll_live",
+      ...(req.user.master
+        ? ["timer_sync", "section_lock", "dice_history_clear"]
+        : []),
+    ].includes(event) ||
+    (event === "dice_roll" && !validRoll(payload)) ||
+    (event === "dice_roll_live" && !validLiveRoll(payload)) ||
+    JSON.stringify(req.body).length > 16384
+  )
+    return res.sendStatus(403);
+  for (const s of streams)
+    if (s.token !== req.token)
+      s.write("data: " + JSON.stringify({ event, payload, senderId }) + "\n\n");
+  res.json({});
+});
 app.use("/api/atlas", (req, res, next) =>
   req.user.master ? next() : fail(res, "Área exclusiva do mestre.", 403),
 );
@@ -392,159 +518,265 @@ app.post("/api/points", async (req, res) => {
   }
   res.json(result);
 });
-app.post("/api/data", async (req, res) => {
-  const { table, op, id = null, value: v = {} } = req.body,
-    { id: u, master: m } = req.user;
-  let data;
-  if (table === "characters") {
-    const where = " where ($1 or user_id=$2) and id=$3";
-    if (op === "read")
-      data = await rows(
-        "select * from hexa.characters where ($1 or user_id=$2) and ($3::uuid is null or id=$3) order by last_edited_at desc",
-        m,
-        u,
-        id,
-      );
-    if (op === "insert" && !v.is_npc && v.data) {
-      v.data.identification = {
-        ...v.data.identification,
-        totalPoints: 0,
-        experiencePoints: 0,
-      };
+const createLimit = throttle(10, 3600000, true);
+const eventLimit = throttle(1200, 86400000, true);
+const writeLimit = throttle(60, 60000, true);
+app.post(
+  "/api/data",
+  (req, res, next) => {
+    const { table, op, value } = req.body;
+    if (op === "read") return next();
+    if (
+      ["dice_rolls", "audit_logs"].includes(table) &&
+      Buffer.byteLength(JSON.stringify(value ?? {})) > 16384
+    )
+      return fail(res, "Registro muito grande.", 413);
+    if (op === "insert" && ["dice_rolls", "audit_logs"].includes(table)) {
+      if (table === "dice_rolls" && !validRoll(value))
+        return fail(res, "Rolagem inválida.");
+      if (
+        table === "audit_logs" &&
+        [
+          value?.field,
+          value?.new_value?.summary,
+          value?.old_value?.summary,
+        ].some((t) => t != null && typeof t !== "string")
+      )
+        return fail(res, "Registro inválido.");
+      return eventLimit(req, res, next);
     }
-    if (op === "insert" && v.is_npc && v.data?.combat) v.data.combat.rd = 0;
-    if (op === "insert" && (m || !v.is_npc))
-      data = await rows(
-        "insert into hexa.characters(id,user_id,campaign_id,is_npc,data,place_id,monster) values($1,$2,$3,$4,$5,$6,$7) returning *",
-        randomUUID(),
-        u,
-        v.campaign_id,
-        !!v.is_npc,
-        v.data,
-        m && v.is_npc ? v.place_id || null : null,
-        !!(m && v.is_npc && v.monster),
-      );
-    if (op === "insert" && data?.[0] && !data[0].is_npc)
-      for (const client of streams)
-        if (client.master && client.uid !== u)
-          client.write(
-            "event: new-player\ndata: " +
-              JSON.stringify({ id: data[0].id }) +
-              "\n\n",
-          );
-    if (op === "update") {
-      const old = await first(
-        "select * from hexa.characters" + where,
-        m,
-        u,
-        id,
-      );
-      if (old) {
-        // Uma aba anterior à correção pode reenviar a RD antiga.
-        if (old.is_npc && v.data?.combat && String(v.data.combat.rd) === "3")
-          v.data.combat.rd = 0;
-        if (!m) {
-          v.data.lockedSections = old.data.lockedSections || {};
-          for (const [key, locked] of Object.entries(v.data.lockedSections))
-            if (locked) v.data[key] = old.data[key];
-        }
-        // Ordinary saves, including stale tabs, cannot grant or spend XP.
-        if (!old.is_npc) {
-          v.data.identification = {
-            ...v.data.identification,
-            totalPoints: old.data.identification?.totalPoints ?? 100,
-            experiencePoints: old.data.identification?.experiencePoints ?? 0,
-          };
-        }
+    if (table === "characters" && op === "insert")
+      return createLimit(req, res, next);
+    if (table === "characters" && op === "update")
+      return writeLimit(req, res, next);
+    next();
+  },
+  async (req, res) => {
+    const { table, op, id = null, value: v = {} } = req.body,
+      { id: u, master: m } = req.user;
+    let data;
+    if (table === "characters") {
+      const where = " where ($1 or user_id=$2) and id=$3";
+      if (op === "read")
         data = await rows(
-          "update hexa.characters set data=$4,campaign_id=$5,last_edited_at=now()" +
-            where +
-            " and data=$6 returning *",
+          "select * from hexa.characters where ($1 or user_id=$2) and ($3::uuid is null or id=$3) order by last_edited_at desc",
           m,
           u,
           id,
-          v.data,
-          Object.hasOwn(v, "campaign_id") ? v.campaign_id : old.campaign_id,
-          old.data,
         );
-        if (!data.length)
-          return fail(res, "Ficha alterada. Recarregue antes de salvar.", 409);
+      if (!m && ["insert", "update"].includes(op)) {
+        const sheet = v?.data;
+        const object = (x) => x && typeof x === "object" && !Array.isArray(x);
+        if (
+          !object(sheet) ||
+          (sheet.identification != null && !object(sheet.identification)) ||
+          ["name", "player", "world", "archetype"].some(
+            (key) =>
+              sheet.identification?.[key] != null &&
+              typeof sheet.identification[key] !== "string",
+          ) ||
+          [
+            "skills",
+            "spells",
+            "armory",
+            "advantages",
+            "disadvantages",
+            "equipment",
+            "specialManeuvers",
+          ].some(
+            (key) =>
+              sheet[key] != null &&
+              (!Array.isArray(sheet[key]) ||
+                sheet[key].length > 2000 ||
+                !sheet[key].every(object)),
+          )
+        )
+          return fail(res, "Formato da ficha inválido.");
+        if (op === "insert") sheet.lockedSections = {};
+        sheet.isNpc = false;
       }
-    }
-    if (op === "delete")
-      data = await rows(
-        "delete from hexa.characters" + where + " returning id",
-        m,
-        u,
-        id,
-      );
-  }
-  if (table === "campaigns") {
-    if (op === "read")
-      data = await rows(
-        "select * from hexa.campaigns order by created_at desc",
-      );
-    if (m && op === "insert")
-      data = await rows(
-        "insert into hexa.campaigns(id,created_by,name,description) values($1,$2,$3,$4) returning *",
-        randomUUID(),
-        u,
-        v.name,
-        v.description,
-      );
-    if (m && op === "update")
-      data = await rows(
-        "update hexa.campaigns set name=$1,description=coalesce($2,description) where id=$3 returning *",
-        v.name,
-        v.description,
-        id,
-      );
-    if (m && op === "delete")
-      data = await rows(
-        "delete from hexa.campaigns where id=$1 returning id",
-        id,
-      );
-  }
-  if (table === "audit_logs") {
-    if (op === "insert")
-      data = await rows(
-        "insert into hexa.logs(id,user_id,character_id,entry) select $1,$2,id,$3 from hexa.characters where id=$4 and ($5 or user_id=$2) returning id",
-        randomUUID(),
-        u,
-        v,
-        v.character_id,
-        m,
-      );
-    if (op === "read")
-      data = (
-        await rows(
-          "select l.*,jsonb_build_object('data',jsonb_build_object('identification',c.data->'identification'),'user_id',c.user_id) as characters from hexa.logs l join hexa.characters c on c.id=l.character_id where ($1 or c.user_id=$2) order by l.created_at desc limit 40",
+      if (op === "insert" && !v.is_npc && v.data) {
+        v.data.identification = {
+          ...v.data.identification,
+          totalPoints: 0,
+          experiencePoints: 0,
+        };
+      }
+      if (op === "insert" && v.is_npc && v.data?.combat) v.data.combat.rd = 0;
+      if (op === "insert" && (m || !v.is_npc)) {
+        const db = await pool.connect();
+        try {
+          await db.query("begin");
+          if (!m) {
+            // Serialize concurrent creations across sessions and server instances.
+            await db.query("select id from hexa.users where id=$1 for update", [
+              u,
+            ]);
+            const count = await db.query(
+              "select count(*)::int as total from hexa.characters where user_id=$1",
+              [u],
+            );
+            if (count.rows[0].total >= 5) {
+              await db.query("rollback");
+              return fail(
+                res,
+                "Você atingiu o limite de 5 fichas por jogador, somando todas as campanhas.",
+                409,
+              );
+            }
+          }
+          data = (
+            await db.query(
+              "insert into hexa.characters(id,user_id,campaign_id,is_npc,data,place_id,monster) values($1,$2,$3,$4,$5,$6,$7) returning *",
+              [
+                randomUUID(),
+                u,
+                v.campaign_id,
+                !!v.is_npc,
+                v.data,
+                m && v.is_npc ? v.place_id || null : null,
+                !!(m && v.is_npc && v.monster),
+              ],
+            )
+          ).rows;
+          await db.query("commit");
+        } catch (error) {
+          await db.query("rollback");
+          throw error;
+        } finally {
+          db.release();
+        }
+      }
+      if (op === "insert" && data?.[0] && !data[0].is_npc)
+        for (const client of streams)
+          if (client.master && client.uid !== u)
+            client.write(
+              "event: new-player\ndata: " +
+                JSON.stringify({ id: data[0].id }) +
+                "\n\n",
+            );
+      if (op === "update") {
+        const old = await first(
+          "select * from hexa.characters" + where,
           m,
           u,
-        )
-      ).map(({ entry, ...row }) => ({ ...entry, ...row }));
-  }
-  if (table === "dice_rolls") {
-    if (op === "read")
-      data = (
-        await rows("select * from hexa.rolls order by created_at desc limit 40")
-      ).map(({ entry, ...row }) => ({ ...entry, ...row }));
-    if (op === "insert")
-      data = await rows(
-        "insert into hexa.rolls(id,user_id,entry) values($1,$2,$3) returning id",
-        randomUUID(),
-        u,
-        v,
-      );
-    if (m && op === "delete") {
-      await rows("delete from hexa.rolls");
-      data = [];
+          id,
+        );
+        if (old) {
+          // Uma aba anterior à correção pode reenviar a RD antiga.
+          if (old.is_npc && v.data?.combat && String(v.data.combat.rd) === "3")
+            v.data.combat.rd = 0;
+          if (!m) {
+            v.data.lockedSections = old.data.lockedSections || {};
+            for (const [key, locked] of Object.entries(v.data.lockedSections))
+              if (locked) v.data[key] = old.data[key];
+          }
+          // Ordinary saves, including stale tabs, cannot grant or spend XP.
+          if (!old.is_npc) {
+            v.data.identification = {
+              ...v.data.identification,
+              totalPoints: old.data.identification?.totalPoints ?? 100,
+              experiencePoints: old.data.identification?.experiencePoints ?? 0,
+            };
+          }
+          data = await rows(
+            "update hexa.characters set data=$4,campaign_id=$5,last_edited_at=now()" +
+              where +
+              " and data=$6 returning *",
+            m,
+            u,
+            id,
+            v.data,
+            Object.hasOwn(v, "campaign_id") ? v.campaign_id : old.campaign_id,
+            old.data,
+          );
+          if (!data.length)
+            return fail(
+              res,
+              "Ficha alterada. Recarregue antes de salvar.",
+              409,
+            );
+        }
+      }
+      if (op === "delete")
+        data = await rows(
+          "delete from hexa.characters" + where + " returning id",
+          m,
+          u,
+          id,
+        );
     }
-  }
-  if (!data) return fail(res, "Operação não permitida.", 403);
-  res.json(data);
-});
+    if (table === "campaigns") {
+      if (op === "read")
+        data = await rows(
+          "select * from hexa.campaigns order by created_at desc",
+        );
+      if (m && op === "insert")
+        data = await rows(
+          "insert into hexa.campaigns(id,created_by,name,description) values($1,$2,$3,$4) returning *",
+          randomUUID(),
+          u,
+          v.name,
+          v.description,
+        );
+      if (m && op === "update")
+        data = await rows(
+          "update hexa.campaigns set name=$1,description=coalesce($2,description) where id=$3 returning *",
+          v.name,
+          v.description,
+          id,
+        );
+      if (m && op === "delete")
+        data = await rows(
+          "delete from hexa.campaigns where id=$1 returning id",
+          id,
+        );
+    }
+    if (table === "audit_logs") {
+      if (op === "insert")
+        data = await rows(
+          "insert into hexa.logs(id,user_id,character_id,entry) select $1,$2,id,$3 from hexa.characters where id=$4 and ($5 or user_id=$2) returning id",
+          randomUUID(),
+          u,
+          v,
+          v.character_id,
+          m,
+        );
+      if (op === "read")
+        data = (
+          await rows(
+            "select l.*,jsonb_build_object('data',jsonb_build_object('identification',jsonb_build_object('name',c.data#>>'{identification,name}')),'user_id',c.user_id) as characters from hexa.logs l join hexa.characters c on c.id=l.character_id where ($1 or c.user_id=$2) order by l.created_at desc limit 40",
+            m,
+            u,
+          )
+        ).map(({ entry, ...row }) => ({ ...entry, ...row }));
+    }
+    if (table === "dice_rolls") {
+      if (op === "read")
+        data = (
+          await rows(
+            "select * from hexa.rolls order by created_at desc limit 40",
+          )
+        ).map(({ entry, ...row }) => ({ ...entry, ...row }));
+      if (op === "insert")
+        data = await rows(
+          "insert into hexa.rolls(id,user_id,entry) values($1,$2,$3) returning id",
+          randomUUID(),
+          u,
+          v,
+        );
+      if (m && op === "delete") {
+        await rows("delete from hexa.rolls");
+        data = [];
+      }
+    }
+    if (!data) return fail(res, "Operação não permitida.", 403);
+    res.json(data);
+  },
+);
 app.use((err, req, res, next) => {
+  if (err.status === 413)
+    return fail(res, "Arquivo ou registro acima do limite.", 413);
   console.error(err.code || err.name);
   fail(res, "Não foi possível concluir a operação.", err.status || 500);
 });
