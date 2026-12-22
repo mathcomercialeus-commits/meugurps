@@ -1,3 +1,5 @@
+import {Atlas} from "./atlas.js";
+import {request as atlasRequest} from "./api.js";
 import {defesas,campoDP,painelDP} from "./protecao.mjs";
 import {eCorrida, nhCorrida, movimento, controlesCombate} from "./movimento.mjs";
 import {ajustarConduta, calcularFicha, camposSociais, campoMagia} from "./ficha-social.mjs";
@@ -13615,7 +13617,7 @@ var Da = {
       let n = xa().find((t) => t.id === e) || null;
       return n ? ba(n) : null;
     },
-    async createCharacter(e) {
+    async createCharacter(e, local = {}) {
       let t = await this.getCurrentUser(),
         n = new Date().toISOString(),
         r = {
@@ -13692,6 +13694,8 @@ var Da = {
               user_id: t?.id,
               campaign_id: i.campaignId || null,
               is_npc: !!i.isNpc,
+              place_id: local.place,
+              monster: local.monster,
               data: i,
               created_at: n,
               last_edited_at: n,
@@ -19549,12 +19553,13 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
               children: [
                 (0, q.jsxs)(`button`, {
                   className: `button button-outline`,
-                  onClick: () => {
+                  onClick: async () => {
                     try {
                       let t = {
                           title: `Hexaedro - Backup de Campanha`,
                           exportedAt: new Date().toISOString(),
                           totalCharacters: e.length,
+                          places: await atlasRequest("atlas"),
                           characters: e,
                         },
                         n = new Blob([JSON.stringify(t, null, 2)], {
@@ -19601,6 +19606,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     gap: 6,
                   },
                   children: [(0, q.jsx)(so, { size: 14 }), ` Forjar NPC`],
+                }),
+                q.jsx("button",{
+                  className:"button button-outline",onClick:()=>l("atlas"),children:"NPCs e monstros"
                 }),
               ],
             }),
@@ -47885,7 +47893,8 @@ var Gg = ({ request: e, onClose: t }) => {
     });
   },
   Jg = () => {
-    let [e, t] = (0, _.useState)(`avatares`),
+    let [atlasFilters,setAtlasFilters] = _.useState({}),
+      [e, t] = (0, _.useState)(`avatares`),
       [n, r] = (0, _.useState)([]),
       [i, a] = (0, _.useState)([]),
       [o, s] = (0, _.useState)(`__all__`),
@@ -48016,7 +48025,7 @@ var Gg = ({ request: e, onClose: t }) => {
         try {
           let n = await Da.saveCharacter(e, t);
           (r((t) => t.map((t) => (t.id === e ? n : t))),
-            l(n),
+            l(current => current?.id === e ? n : current),
             h(await Da.getAuditLogs()));
         } catch (e) {
           throw (D(`Erro ao salvar ficha: ${e.message || e}`), e);
@@ -48177,6 +48186,7 @@ var Gg = ({ request: e, onClose: t }) => {
         try {
           (await Da.logout(),
             d(null),
+            setAtlasFilters({}),
             r([]),
             l(null),
             t(`avatares`),
@@ -48302,7 +48312,12 @@ var Gg = ({ request: e, onClose: t }) => {
                       ` Painel do mestre`,
                     ],
                   }),
-                (0, q.jsxs)(`button`, {
+                R && q.jsxs("button", {
+              className: "nav-item atlas-nav " + (e==="atlas"?"is-active":""),
+              onClick: () => t("atlas"),
+              children: [q.jsx("i",{children:"♞"})," NPCs e monstros"]
+            }),
+            (0, q.jsxs)(`button`, {
                   className: `nav-item ${e === `dados` ? `is-active` : ``}`,
                   onClick: () => t(`dados`),
                   children: [
@@ -48416,6 +48431,7 @@ var Gg = ({ request: e, onClose: t }) => {
                           avatares: `Seus avatares`,
                           ficha: `Ficha do personagem`,
                           mestre: `Painel do mestre`,
+                          atlas: "NPCs e monstros",
                           dados: `Dados e tabelas`,
                         }[e] || `Hexaedro`,
                     }),
@@ -48481,6 +48497,25 @@ var Gg = ({ request: e, onClose: t }) => {
                 sessionEvents: m,
                 isMaster: R,
               }),
+            e==="atlas" && R && q.jsx(Atlas,{
+              react:_, characters:n, campaigns:i, filters:atlasFilters, setFilters:setAtlasFilters,
+              open:entry=>{l(entry);t("ficha");window.scrollTo(0,0)},
+              changed:patch=>{
+                const apply=entry=>entry?.id===patch.id?{...entry,...patch}:entry
+                r(old=>old.map(apply));l(apply)
+              },
+              create: async ({name,monster,place,campaign})=>{
+                const entry = await Da.createCharacter({
+                  campaignId:campaign,isNpc:true,
+                  identification:{name,archetype:monster?"Monstro":"NPC",world:"",player:"Mestre",goal:""}
+                },{place,monster})
+                r(old=>[entry,...old])
+              }
+            }),
+            e==="ficha" && R && c?.is_npc && q.jsx("button",{
+              className:"button button-outline",style:{marginTop:16},
+              onClick:()=>t("atlas"),children:"← NPCs e monstros"
+            }),
             e === `ficha` &&
               (0, q.jsx)(ko, {
                 character: c,

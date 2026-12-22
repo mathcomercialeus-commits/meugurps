@@ -66,6 +66,30 @@ test(
       value: { data: legacy },
     });
     assert.deepEqual(saved.data, { ...legacy, combat: { rd: 0, hp: 16 } });
+    await b("atlas", undefined, 403);
+    await b("atlas", { op: "create", name: "Cidade" }, 403);
+    const region = await a("atlas", { op: "create", name: randomUUID() });
+    const city = await a("atlas", {
+      op: "create",
+      name: randomUUID(),
+      parent: region.id,
+    });
+    await a("atlas", { op: "create", name: city.name, parent: region.id }, 409);
+    await a(
+      "atlas",
+      { op: "create", name: "Nível inválido", parent: city.id },
+      404,
+    );
+    await a("atlas", { op: "delete", id: region.id }, 409);
+    await a("atlas", { op: "move", id: npc.id, monster: true, place: city.id });
+    await a("atlas", { op: "delete", id: city.id }, 409);
+    const [moved] = await a("data", { table, op: "read", id: npc.id });
+    assert.equal(moved.place_id, city.id);
+    assert.equal(moved.monster, true);
+    assert.deepEqual(moved.data, saved.data);
+    await a("atlas", { op: "move", id: npc.id, monster: false });
+    await a("atlas", { op: "delete", id: city.id });
+    await a("atlas", { op: "delete", id: region.id });
     const [sheet] = await b("data", {
       table,
       op: "insert",

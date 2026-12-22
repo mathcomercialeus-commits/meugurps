@@ -45,6 +45,14 @@ create table if not exists hexa.campaigns(id uuid primary key,created_by uuid re
 create table if not exists hexa.characters(id uuid primary key,user_id uuid references hexa.users,campaign_id uuid references hexa.campaigns on delete set null,is_npc boolean,data jsonb not null,created_at timestamptz default now(),last_edited_at timestamptz default now());
 create table if not exists hexa.logs(id uuid primary key,user_id uuid references hexa.users,character_id uuid references hexa.characters on delete cascade,entry jsonb,created_at timestamptz default now());
 create table if not exists hexa.rolls(id uuid primary key,user_id uuid references hexa.users,entry jsonb,created_at timestamptz default now());
+create table if not exists hexa.places(
+ id uuid primary key, parent_id uuid references hexa.places(id) on delete restrict,
+ name text not null check(length(trim(name)) between 1 and 90)
+);
+create unique index if not exists region_name on hexa.places(lower(name)) where parent_id is null;
+create unique index if not exists city_name on hexa.places(parent_id,lower(name)) where parent_id is not null;
+alter table hexa.characters add column if not exists place_id uuid references hexa.places(id) on delete restrict;
+alter table hexa.characters add column if not exists monster boolean not null default false;
 -- Corrige apenas a RD base herdada do antigo modelo de NPC.
 update hexa.characters set data=jsonb_set(data,'{combat,rd}','0'::jsonb)
 where is_npc and data #>> '{combat,rd}' = '3';
@@ -206,6 +214,61 @@ app.post(
     res.json({});
   },
 );
+app.use("/api/atlas", (req, res, next) =>
+  req.user.master ? next() : fail(res, "Área exclusiva do mestre.", 403),
+);
+app.get("/api/atlas", async (req, res) =>
+  res.json(await rows("select * from hexa.places order by lower(name)")),
+);
+app.post("/api/atlas", async (req, res) => {
+  const { op, id, parent = null, place = null, monster } = req.body;
+  const name = String(req.body.name || "").trim();
+  if (["create", "rename"].includes(op) && (!name || name.length > 90))
+    return fail(res, "Informe um nome de até 90 caracteres.");
+  try {
+    let result;
+    if (op === "create")
+      result = await first(
+        "insert into hexa.places(id,parent_id,name) select $1,$2,$3 where $2::uuid is null or exists(select 1 from hexa.places where id=$2 and parent_id is null) returning *",
+        randomUUID(),
+        parent,
+        name,
+      );
+    if (op === "rename")
+      result = await first(
+        "update hexa.places set name=$2 where id=$1 returning *",
+        id,
+        name,
+      );
+    if (op === "delete")
+      result = await first(
+        "delete from hexa.places where id=$1 returning id",
+        id,
+      );
+    if (op === "move" && typeof monster === "boolean")
+      result = await first(
+        "update hexa.characters set place_id=$2,monster=$3 where id=$1 and is_npc returning id,place_id,monster",
+        id,
+        place,
+        monster,
+      );
+    if (!result)
+      return fail(res, "Ficha ou local indisponível. Atualize a página.", 404);
+    res.json(result);
+  } catch (err) {
+    if (err.code === "23505")
+      return fail(res, "Esse nome já existe neste local.", 409);
+    if (err.code === "23503" || err.code === "23001")
+      return fail(
+        res,
+        op === "delete"
+          ? "Mova as fichas e remova as cidades antes de excluir este local."
+          : "Local indisponível. Atualize a página.",
+        409,
+      );
+    throw err;
+  }
+});
 app.post("/api/data", async (req, res) => {
   const { table, op, id = null, value: v = {} } = req.body,
     { id: u, master: m } = req.user;
@@ -219,16 +282,17 @@ app.post("/api/data", async (req, res) => {
         u,
         id,
       );
-    if (op === "insert" && v.is_npc && v.data?.combat)
-      v.data.combat.rd = 0;
+    if (op === "insert" && v.is_npc && v.data?.combat) v.data.combat.rd = 0;
     if (op === "insert" && (m || !v.is_npc))
       data = await rows(
-        "insert into hexa.characters(id,user_id,campaign_id,is_npc,data) values($1,$2,$3,$4,$5) returning *",
+        "insert into hexa.characters(id,user_id,campaign_id,is_npc,data,place_id,monster) values($1,$2,$3,$4,$5,$6,$7) returning *",
         randomUUID(),
         u,
         v.campaign_id,
         !!v.is_npc,
         v.data,
+        m && v.is_npc ? v.place_id || null : null,
+        !!(m && v.is_npc && v.monster),
       );
     if (op === "update") {
       const old = await first(

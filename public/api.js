@@ -1,4 +1,4 @@
-async function request(path, body) {
+export async function request(path, body) {
   const response = await fetch(
     "/api/" + path,
     body
