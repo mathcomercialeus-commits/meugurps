@@ -19130,7 +19130,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
           ],
         }),
-        (0, q.jsxs)(`aside`, {
+        v && (0, q.jsxs)(`aside`, {
           className:"mesa-history", "aria-label":"Histórico da mesa", inert:!v,
           style: {
             position: `fixed`,
@@ -19464,8 +19464,87 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         }),
     ]});
   },
+  HoraSessao = () => {
+    const {time,formatTime} = Ma();
+    return formatTime(time);
+  },
+  PontosEstaveis = _.memo(PontosMestre),
+  SegurancaEstavel = _.memo(Seguranca),
+  CronometroMestre = () => {
+    const {
+        time: g,
+        isRunning: v,
+        start: y,
+        stop: b,
+        reset: x,
+        formatTime: S,
+      } = Ma();
+    return (0, q.jsxs)(`article`, {
+              className: `panel`,
+              style: { textAlign: `center` },
+              children: [
+                (0, q.jsx)(`p`, {
+                  className: `panel-title`,
+                  style: { justifyContent: `center` },
+                  children: `Cronômetro da Sessão`,
+                }),
+                (0, q.jsx)(`div`, {
+                  style: {
+                    fontSize: `3rem`,
+                    fontFamily: `monospace`,
+                    fontWeight: 700,
+                    margin: `8px 0`,
+                    color: `var(--gold)`,
+                    letterSpacing: `0.05em`,
+                  },
+                  children: S(g),
+                }),
+                (0, q.jsxs)(`div`, {
+                  style: {
+                    display: `flex`,
+                    gap: 8,
+                    justifyContent: `center`,
+                    marginTop: 14,
+                  },
+                  children: [
+                    v
+                      ? (0, q.jsxs)(`button`, {
+                          className: `button button-danger`,
+                          onClick: b,
+                          style: {
+                            display: `inline-flex`,
+                            alignItems: `center`,
+                            gap: 6,
+                          },
+                          children: [(0, q.jsx)(io, { size: 14 }), ` Pausar`],
+                        })
+                      : (0, q.jsxs)(`button`, {
+                          className: `button button-primary`,
+                          onClick: y,
+                          style: {
+                            display: `inline-flex`,
+                            alignItems: `center`,
+                            gap: 6,
+                          },
+                          children: [(0, q.jsx)(oo, { size: 14 }), ` Iniciar`],
+                        }),
+                    (0, q.jsxs)(`button`, {
+                      className: `button button-outline`,
+                      onClick: x,
+                      style: {
+                        display: `inline-flex`,
+                        alignItems: `center`,
+                        gap: 6,
+                      },
+                      children: [(0, q.jsx)(lo, { size: 14 }), ` Zerar`],
+                    }),
+                  ],
+                }),
+              ],
+            });
+  },
   Ao = ({
-    aplicarPontos,
+    aplicarPontos, area, setArea,
     characters: e,
     campaigns: t,
     selectedCampaignId: n,
@@ -19480,19 +19559,11 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
     onCreateNPC: d,
     deleteNPC,
     onOpenDice3D: f,
-    auditLogs: p,
-    onFilterLogs: m,
+    auditLogs: logs,
+    refreshLogs,
     showToast: h,
   }) => {
-    let {
-        time: g,
-        isRunning: v,
-        start: y,
-        stop: b,
-        reset: x,
-        formatTime: S,
-      } = Ma(),
-      [C, w] = (0, _.useState)(``),
+    let [C, w] = (0, _.useState)(``),
       [T, E] = (0, _.useState)(`fulminante`),
       [D, O] = (0, _.useState)(`d100`),
       [k, A] = (0, _.useState)(`Rolagem do Mestre`),
@@ -19506,13 +19577,17 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ie = fichaNaoJogavel,
       ae = t.find((e) => e.id === n) || null,
       oe = n !== `__all__` && n !== `__legacy__` ? n : null,
-      se = e.filter((e) => {
-        let t = z(e);
-        return n === `__all__` ? !0 : n === `__legacy__` ? !t : t === n;
-      }),
-      ce = se.filter((e) => !ie(e)),
-      le = se.filter((e) => ie(e)),
-      ue = e.filter((e) => !z(e)).length,
+      {ce, le, counts} = _.useMemo(() => {
+        const ce = [], le = [], counts = new Map();
+        for (const row of e) {
+          const campaign = z(row);
+          counts.set(campaign, (counts.get(campaign) || 0) + 1);
+          if (n === "__all__" || (n === "__legacy__" ? !campaign : campaign === n))
+            (ie(row) ? le : ce).push(row);
+        }
+        return {ce, le, counts};
+      }, [e,n]),
+      ue = counts.get(null) || 0,
       de = () => {
         (F(null), te(``), re(``), N(!0));
       },
@@ -19543,7 +19618,22 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
           i = k.trim() || `Rolagem do Mestre`;
         f?.(i, r, t.diceCount, t.modifier, !1, t.diceSides, t.repeatCount, "painel");
       };
-    const [area, setArea] = _.useState("Fichas");
+    // Keep form drafts after the first visit, without creating every hidden tab.
+    const [visited, setVisited] = _.useState(() => new Set([area]));
+    function selectArea(name) {
+      if (!visited.has(name)) setVisited(old => new Set(old).add(name));
+      setArea(name);
+    }
+    _.useEffect(() => {
+      if (area !== "Registro") return;
+      let active = true;
+      Da.getAuditLogs().then(rows => { if (active) refreshLogs(rows); }).catch(console.error);
+      return () => { active = false; };
+    }, [area, refreshLogs]);
+    const query = C.trim().toLowerCase();
+    const p = area === "Registro" && query
+      ? logs.filter(row => (row.character_name || "").toLowerCase().includes(query))
+      : logs;
     const areas = ["Fichas", "XP", "Sessão", "Dados", "Tabelas", "Registro","Segurança"];
     const pane = (name, children) => q.jsx("div", {
       hidden: area !== name, className: "gm-pane", children
@@ -19611,7 +19701,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         q.jsx("nav",{className:"gm-nav","aria-label":"Ferramentas do mestre",
           children:areas.map(name=>q.jsx("button",{
             type:"button","aria-pressed":area===name,
-            onClick:()=>setArea(name),children:name
+            onClick:()=>selectArea(name),children:name
           },name))
         }),
         M &&
@@ -19737,7 +19827,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
           q.jsxs("label",{children:["Campanha",
             q.jsxs("select",{"aria-label":"Campanha",value:n,onChange:event=>r(event.target.value),children:[
               q.jsx("option",{value:"__all__",children:"Todas ("+e.length+")"}),
-              ...t.map(c=>q.jsx("option",{value:c.id,children:c.name+" ("+e.filter(row=>z(row)===c.id).length+")"},c.id)),
+              ...t.map(c=>q.jsx("option",{value:c.id,children:c.name+" ("+(counts.get(c.id)||0)+")"},c.id)),
               ue>0 && q.jsx("option",{value:"__legacy__",children:"Sem campanha ("+ue+")"})
             ]})
           ]}),
@@ -19782,11 +19872,11 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                   }),
 
         ]}),
-        pane("XP",
-            q.jsx(PontosMestre,{react:_,rows:se.filter(row=>!row.is_npc),apply:aplicarPontos}),
+        visited.has("XP") && pane("XP",
+            q.jsx(PontosEstaveis,{react:_,rows:ce,apply:aplicarPontos}),
 
         ),
-        pane("Fichas",
+        area === "Fichas" && pane("Fichas",
             (0, q.jsxs)(`div`, {
               style: {
                 display: `grid`,
@@ -20111,74 +20201,12 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
 
         ),
-        pane("Sessão",
+        area === "Sessão" && pane("Sessão",
         (0, q.jsxs)(`div`, {
           className: `master-grid`,
           style: { marginBottom: 24 },
           children: [
-            (0, q.jsxs)(`article`, {
-              className: `panel`,
-              style: { textAlign: `center` },
-              children: [
-                (0, q.jsx)(`p`, {
-                  className: `panel-title`,
-                  style: { justifyContent: `center` },
-                  children: `Cronômetro da Sessão`,
-                }),
-                (0, q.jsx)(`div`, {
-                  style: {
-                    fontSize: `3rem`,
-                    fontFamily: `monospace`,
-                    fontWeight: 700,
-                    margin: `8px 0`,
-                    color: `var(--gold)`,
-                    letterSpacing: `0.05em`,
-                  },
-                  children: S(g),
-                }),
-                (0, q.jsxs)(`div`, {
-                  style: {
-                    display: `flex`,
-                    gap: 8,
-                    justifyContent: `center`,
-                    marginTop: 14,
-                  },
-                  children: [
-                    v
-                      ? (0, q.jsxs)(`button`, {
-                          className: `button button-danger`,
-                          onClick: b,
-                          style: {
-                            display: `inline-flex`,
-                            alignItems: `center`,
-                            gap: 6,
-                          },
-                          children: [(0, q.jsx)(io, { size: 14 }), ` Pausar`],
-                        })
-                      : (0, q.jsxs)(`button`, {
-                          className: `button button-primary`,
-                          onClick: y,
-                          style: {
-                            display: `inline-flex`,
-                            alignItems: `center`,
-                            gap: 6,
-                          },
-                          children: [(0, q.jsx)(oo, { size: 14 }), ` Iniciar`],
-                        }),
-                    (0, q.jsxs)(`button`, {
-                      className: `button button-outline`,
-                      onClick: x,
-                      style: {
-                        display: `inline-flex`,
-                        alignItems: `center`,
-                        gap: 6,
-                      },
-                      children: [(0, q.jsx)(lo, { size: 14 }), ` Zerar`],
-                    }),
-                  ],
-                }),
-              ],
-            }),
+            q.jsx(CronometroMestre, {}),
             (0, q.jsxs)(`article`, {
               className: `panel`,
               children: [
@@ -20343,7 +20371,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         }),
 
         ),
-        pane("Dados",
+        area === "Dados" && pane("Dados",
         (0, q.jsxs)(`article`, {
           className: `panel`,
           style: { marginBottom: 16 },
@@ -20547,7 +20575,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         }),
 
         ),
-        pane("Tabelas",
+        area === "Tabelas" && pane("Tabelas",
             (0, q.jsxs)(`article`, {
               className: `panel`,
               style: { display: `flex`, flexDirection: `column` },
@@ -20967,8 +20995,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
 
         ),
-        pane("Segurança",q.jsx(Seguranca,{react:_,active:area==="Segurança"})),
-        pane("Registro",
+        visited.has("Segurança") && pane("Segurança",q.jsx(SegurancaEstavel,{react:_,active:area==="Segurança"})),
+        area === "Registro" && pane("Registro",
             (0, q.jsxs)(`article`, {
               className: `panel`,
               style: { display: `flex`, flexDirection: `column` },
@@ -20987,7 +21015,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         placeholder: `Filtrar por personagem...`,
                         style: { paddingLeft: 28, fontSize: 12, margin: 0 },
                         onChange: (e) => {
-                          (w(e.target.value), m(e.target.value));
+                          w(e.target.value);
                         },
                       }),
                       (0, q.jsx)(po, {
@@ -47872,7 +47900,7 @@ var Gg = ({ request: e, onClose: t }) => {
       [y, b] = (0, _.useState)(null),
       [x, S] = (0, _.useState)(!1),
       [C, w] = (0, _.useState)(null),
-      { time: T, formatTime: E } = Ma(),
+      [masterArea,setMasterArea] = _.useState("Fichas"),
       aplicarPontos = usePontos(_,u,r,l),
       D = (e) => {
         (b(e),
@@ -48174,6 +48202,7 @@ var Gg = ({ request: e, onClose: t }) => {
           (await Da.logout(),
             d(null),
             setAtlasFilters({}),
+            setMasterArea("Fichas"),
             r([]),
             l(null),
             t(`avatares`),
@@ -48432,7 +48461,7 @@ var Gg = ({ request: e, onClose: t }) => {
                       children: [
                         (0, q.jsx)(`span`, { className: `status-dot` }),
                         ` Sessão ativa · `,
-                        E(T),
+                        q.jsx(HoraSessao, {}),
                       ],
                     }),
                     (0, q.jsx)(`span`, {
@@ -48518,7 +48547,7 @@ var Gg = ({ request: e, onClose: t }) => {
             e === `mestre` &&
               (R
                 ? (0, q.jsx)(Ao, {
-                    aplicarPontos,
+                    area:masterArea, setArea:setMasterArea, aplicarPontos,
                     characters: n,
                     campaigns: i,
                     selectedCampaignId: o,
@@ -48534,9 +48563,7 @@ var Gg = ({ request: e, onClose: t }) => {
                     deleteNPC:j,
                     onOpenDice3D: re,
                     auditLogs: m,
-                    onFilterLogs: async (e) => {
-                      h(await Da.getAuditLogs(e));
-                    },
+                    refreshLogs: h,
                     showToast: D,
                   })
                 : (0, q.jsxs)(`div`, {
