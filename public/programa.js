@@ -1,3 +1,4 @@
+import {usarLayoutFicha} from "./layout-ficha.js";
 import {limiteDesvantagens, balancoFicha, bonusCriacao, custoDesvantagem, resumoDesvantagens, camposDesvantagem} from "./desvantagens.mjs";
 import {Seguranca} from "./seguranca.js";
 import {ColarImagem} from "./colar-imagem.js";
@@ -15700,7 +15701,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
     },
   ],
   ko = ({
-    aplicarPontos,dono,
+    aplicarPontos,dono,usuario,
     character: e,
     onSave: t,
     isMaster: n,
@@ -15948,82 +15949,9 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       ),
       Ee = { st: F, dx: I, iq: te, ht: ne, will: re },
       De = c.identification?.avatar || Do;
-    return (0, q.jsxs)(`section`, {
-      className: `screen is-visible`,
-      children: [
-        (0, q.jsxs)(`div`, {
-          className: `page-heading compact`,
-          children: [
-            (0, q.jsxs)(`div`, {
-              children: [
-                (0, q.jsx)(`p`, {
-                  className: `eyebrow`,
-                  children: `Ficha Oficial do Viajante · GURPS 3E`,
-                }),
-                (0, q.jsxs)(`h1`, {
-                  style: { display: `flex`, alignItems: `center`, gap: 12 },
-                  children: [
-                    c.identification?.name || `Viajante dos Seis Mundos`,
-                    (0, q.jsxs)(`span`, {
-                      style: {
-                        fontSize: 13,
-                        fontFamily: `Arial, sans-serif`,
-                        color: Te >= 0 ? `var(--teal)` : `var(--ruby)`,
-                        border: `1px solid ${Te >= 0 ? `var(--teal)` : `var(--ruby)`}`,
-                        padding: `2px 8px`,
-                        borderRadius: 12,
-                      },
-                      children: [`Saldo: `, Te, ` pts`],
-                    }),
-                  ],
-                }),
-                (0, q.jsxs)(`p`, {
-                  children: [
-                    c.identification?.archetype || `Aventureiro`,
-                    ` · Origem: `,
-                    c.identification?.world || "Não informada",
-                    ` · `,
-                    Ce,
-                    ` / `,
-                    we,
-                    ` pontos gastos`,
-                  ],
-                }),
-              ],
-            }),
-            (0, q.jsxs)(`div`, {
-              style: {
-                display: `flex`,
-                gap: 10,
-                alignItems: `center`,
-                flexWrap: `wrap`,
-              },
-              children: [
-                (0, q.jsxs)(`button`, {
-                  type: `button`,
-                  className: `button button-primary`,
-                  onClick: () => O(c),
-                  style: { minWidth: 120 },
-                  children: [
-                    (0, q.jsx)(uo, { size: 14 }),
-                    d === `saving`
-                      ? `Salvando...`
-                      : d === `saved`
-                        ? `✓ Salvo`
-                        : `Salvar Ficha`,
-                  ],
-                }),
-              ],
-            }),
-          ],
-        }),
-        (0, q.jsxs)(`div`, {
-          className: `sheet-layout`,
-          children: [
-            (0, q.jsxs)(`aside`, {
-              className: `sheet-sidebar`,
-              children: [
-                (0, q.jsxs)(`article`, {
+    const {classica, alternar, aba, navegar, abas} = usarLayoutFicha(_, usuario, e.id);
+    const paineis = {
+      retrato: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   style: { padding: 0, overflow: `hidden` },
                   children: [
@@ -16174,7 +16102,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      pontos: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -16345,7 +16273,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      origem: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -16421,7 +16349,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      social: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -16434,7 +16362,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     camposSociais(_.createElement, fichaSocial, N("reaction"), D),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      conduta: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -16501,12 +16429,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
-              ],
-            }),
-            (0, q.jsxs)(`main`, {
-              className: `sheet-content`,
-              children: [
-                (0, q.jsxs)(`article`, {
+      atributos: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -16713,7 +16636,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      combate: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -17176,7 +17099,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     camposCombate.ajustes,
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      manobras: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -17363,7 +17286,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      pericias: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -17655,7 +17578,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      magias: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18003,7 +17926,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      armaria: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18270,7 +18193,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      itens: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18450,7 +18373,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      vantagens: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18642,7 +18565,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-                (0, q.jsxs)(`article`, {
+      desvantagens: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18810,8 +18733,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       }),
                   ],
                 }),
-
-                (0, q.jsxs)(`article`, {
+      notas: () => (0, q.jsxs)(`article`, {
                   className: `panel`,
                   children: [
                     (0, q.jsxs)(`p`, {
@@ -18831,10 +18753,105 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                   ],
                 }),
+    };
+    return q.jsxs("section", {
+      className: "screen is-visible" + (classica ? "" : " ficha-abas"),
+      children: [
+        q.jsxs("div", {
+          className: "page-heading compact",
+          children: [
+            !classica && q.jsx("button", {
+              type:"button", className:"ficha-foto", title:"Abrir perfil e trocar imagem",
+              onClick:()=>navegar("Perfil"),
+              children: q.jsx("img",{src:De, alt:"Perfil do personagem"})
+            }),
+            (0, q.jsxs)(`div`, {
+              children: [
+                (0, q.jsx)(`p`, {
+                  className: `eyebrow`,
+                  children: `Ficha Oficial do Viajante · GURPS 3E`,
+                }),
+                (0, q.jsxs)(`h1`, {
+                  style: { display: `flex`, alignItems: `center`, gap: 12 },
+                  children: [
+                    c.identification?.name || `Viajante dos Seis Mundos`,
+                    (0, q.jsxs)(`span`, {
+                      style: {
+                        fontSize: 13,
+                        fontFamily: `Arial, sans-serif`,
+                        color: Te >= 0 ? `var(--teal)` : `var(--ruby)`,
+                        border: `1px solid ${Te >= 0 ? `var(--teal)` : `var(--ruby)`}`,
+                        padding: `2px 8px`,
+                        borderRadius: 12,
+                      },
+                      children: [`Saldo: `, Te, ` pts`],
+                    }),
+                  ],
+                }),
+                (0, q.jsxs)(`p`, {
+                  children: [
+                    c.identification?.archetype || `Aventureiro`,
+                    ` · Origem: `,
+                    c.identification?.world || "Não informada",
+                    ` · `,
+                    Ce,
+                    ` / `,
+                    we,
+                    ` pontos gastos`,
+                  ],
+                }),
+              ],
+            }),
+            (0, q.jsxs)(`div`, {
+              style: {
+                display: `flex`,
+                gap: 10,
+                alignItems: `center`,
+                flexWrap: `wrap`,
+              },
+              children: [
+                q.jsx("button", {
+                  type:"button",className:"button button-outline ficha-alternar",
+                  onClick:alternar,children:classica ? "Ficha por abas" : "Ficha clássica"
+                }),
+                (0, q.jsxs)(`button`, {
+                  type: `button`,
+                  className: `button button-primary`,
+                  onClick: () => O(c),
+                  style: { minWidth: 120 },
+                  children: [
+                    (0, q.jsx)(uo, { size: 14 }),
+                    d === `saving`
+                      ? `Salvando...`
+                      : d === `saved`
+                        ? `✓ Salvo`
+                        : `Salvar Ficha`,
+                  ],
+                }),
               ],
             }),
           ],
         }),
+        classica ? q.jsxs("div",{className:"sheet-layout",children:[
+          q.jsxs("aside",{className:"sheet-sidebar",children:[
+            paineis.retrato(), paineis.pontos(), paineis.origem(), paineis.social(), paineis.conduta()
+          ]}),
+          q.jsxs("main",{className:"sheet-content",children:[
+            paineis.atributos(), paineis.combate(), paineis.manobras(),
+            paineis.pericias(), paineis.magias(), paineis.armaria(), paineis.itens(),
+            paineis.vantagens(), paineis.desvantagens(), paineis.notas()
+          ]})
+        ]}) : q.jsxs(_.Fragment,{children:[
+          q.jsx("nav",{className:"ficha-nav","aria-label":"Seções da ficha",
+            children:Object.keys(abas).map(nome=>q.jsx("button",{
+              type:"button","aria-pressed":aba===nome,onClick:()=>navegar(nome),
+              children:nome
+            },nome))
+          }),
+          q.jsx("div",{className:"ficha-paineis", "data-aba":aba,
+            children:abas[aba].map(id=>q.jsx("div",{className:"ficha-bloco bloco-"+id,children:paineis[id]()},id))
+          },aba)
+        ]}),
         p &&
           (0, q.jsx)(`div`, {
             style: {
@@ -48336,7 +48353,7 @@ var Gg = ({ request: e, onClose: t }) => {
             }),
             e === `ficha` &&
               (0, q.jsx)(ko, {
-                aplicarPontos,dono:c?.user_id===u.id,
+                aplicarPontos,dono:c?.user_id===u.id,usuario:u.id,
                 character: c,
                 onSave: A,
                 isMaster: R,
@@ -48345,7 +48362,7 @@ var Gg = ({ request: e, onClose: t }) => {
                 showToast: D,
                 diceHistory: g,
                 onClearDiceHistory: ne,
-              }),
+              },c?.id),
             e === `mestre` &&
               (R
                 ? (0, q.jsx)(Ao, {

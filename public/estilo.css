@@ -1281,3 +1281,58 @@ textarea.conduta-texto {
 .registro-rolagem summary .motivo-rolagem:after{content:" ⌄";color:var(--muted)}
 .registro-rolagem[open] .motivo-rolagem:after{content:" ⌃"}
 .detalhe-rolagem{border-top:1px solid #ffffff20;margin-top:7px;padding-top:7px}
+
+/* Ficha por abas. A ficha clássica mantém os estilos originais. */
+.ficha-abas{padding-bottom:100px}
+.ficha-abas .page-heading{align-items:center;padding:20px 0 16px;flex-wrap:wrap}
+.ficha-abas .page-heading>div:first-of-type{flex:1;min-width:190px;overflow-wrap:anywhere}
+.ficha-abas .page-heading h1{font-size:clamp(21px,2vw,29px);flex-wrap:wrap}
+.ficha-abas .page-heading h1 span{white-space:nowrap}
+.ficha-abas .page-heading p:not(.eyebrow){font-size:13px}
+.ficha-abas .page-heading .eyebrow{display:none}
+.ficha-foto{padding:0;width:60px;height:60px;flex:none;overflow:hidden;cursor:pointer;border:1px solid #d4af3777;border-radius:50%;background:#101018 url(/hexaedro-logo.png) center/cover}
+.ficha-foto img{width:100%;height:100%;object-fit:cover;object-position:center 22%;display:block}
+.ficha-nav{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:3px;padding:5px;background:#11121bef;border-radius:10px;border:1px solid #ffffff18;backdrop-filter:blur(12px);margin:0 0 18px}
+.ficha-nav button{flex:1 0 auto;padding:11px 10px;font:600 13px Arial,sans-serif;border:1px solid transparent;border-radius:6px;color:#c6c6d3;background:none;cursor:pointer}
+.ficha-nav button:hover{background:#ffffff09;color:white}
+.ficha-nav button[aria-pressed=true]{background:#d4af371c;color:var(--gold-soft);border-color:#d4af3755}
+.ficha-paineis{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.ficha-bloco,.ficha-abas .sheet-item-title,.ficha-abas .attribute-editor label{min-width:0}
+.ficha-abas .panel{background:linear-gradient(125deg,#191a25,#12131b);box-shadow:none;border-color:#ffffff15}
+.ficha-abas .panel-title{letter-spacing:.1em;font-size:12px;gap:8px}
+.ficha-abas .sheet-item-header{flex-wrap:wrap}
+.ficha-abas .sheet-item-header>div{flex-wrap:wrap}
+.ficha-abas .sheet-item-title{flex-basis:145px}
+.ficha-abas .sheet-item-card{padding:14px}
+.ficha-abas .bloco-notas textarea{min-height:360px;resize:vertical}
+.ficha-abas .bloco-retrato .portrait-box{aspect-ratio:1/1.12}
+.ficha-abas .bloco-atributos .attribute-editor{gap:14px}
+.ficha-abas .bloco-atributos label{margin:0}
+@media(min-width:1050px){
+ .ficha-paineis[data-aba="Perfil"]{grid-template-columns:minmax(245px,.9fr) minmax(200px,1fr) minmax(270px,1.15fr)}
+ .ficha-paineis[data-aba="Traços e XP"]{grid-template-columns:minmax(280px,32%) minmax(0,1fr)}
+ .bloco-pontos{grid-row:span 2}
+ .ficha-paineis[data-aba="Notas"]{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ .ficha-abas .bloco-notas textarea{min-height:570px}
+}
+@media(min-width:1350px){
+ .ficha-paineis[data-aba="Equipamentos"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1049px){
+ .ficha-abas .bloco-retrato .portrait-box{aspect-ratio:auto;height:340px}
+ .ficha-nav button{font-size:12px;padding:10px 6px}
+}
+@media(max-width:760px){
+ .ficha-abas{padding-right:8px}
+ .ficha-abas .page-heading{gap:12px}
+ .ficha-abas .page-heading>div:last-child{width:100%}
+ .ficha-abas .page-heading button.button{flex:1;padding:10px 5px;font-size:11px}
+ .ficha-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:3px}
+ .ficha-nav button{font-size:11px;padding:11px 0}
+ .ficha-nav button:nth-child(5){grid-column:span 2}
+ .ficha-abas .panel{padding:13px}
+ .ficha-abas .bloco-atributos .attribute-editor{grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:9px}
+ .ficha-abas .sheet-item-card{padding:10px}
+ .ficha-abas .sheet-item-title{flex-basis:100%}
+ .ficha-abas .sheet-param-group{max-width:100%}
+}
