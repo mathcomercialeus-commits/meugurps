@@ -1,8 +1,9 @@
 const abas = {
   Perfil: ["retrato", "origem", "social", "pontos", "desvantagens"],
-  Combate: ["atributos", "combate", "manobras", "armaria", "itens"],
+  Combate: ["atributos", "combate", "manobras", "armaria"],
   "Perícias e Vantagens": ["pericias", "vantagens"],
   Magias: ["magias"],
+  Inventário: ["itens"],
   Notas: ["conduta", "notas"],
 };
 
