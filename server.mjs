@@ -1,0 +1,333 @@
+import express from "express";
+import cookieParser from "cookie-parser";
+import { rateLimit } from "express-rate-limit";
+import pg from "pg";
+import {
+  randomBytes,
+  randomUUID,
+  scrypt,
+  timingSafeEqual,
+  createHmac,
+} from "node:crypto";
+import { promisify } from "node:util";
+const {
+  DATABASE_URL,
+  ADMIN_EMAIL,
+  ADMIN_PASSWORD,
+  SESSION_SECRET,
+  PORT = 3000,
+  NODE_ENV,
+} = process.env;
+const email = ADMIN_EMAIL?.trim().toLowerCase();
+if (
+  !DATABASE_URL ||
+  !email?.includes("@") ||
+  !(ADMIN_PASSWORD?.length >= 12) ||
+  ADMIN_PASSWORD.length > 512 ||
+  !(SESSION_SECRET?.length >= 32)
+)
+  throw Error(
+    "Configure DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD (12+ caracteres) e SESSION_SECRET (32+).",
+  );
+const pool = new pg.Pool({ connectionString: DATABASE_URL });
+const rows = async (sql, ...args) => (await pool.query(sql, args)).rows;
+const first = async (...args) => (await rows(...args))[0];
+const digest = (s) =>
+  createHmac("sha256", SESSION_SECRET).update(s).digest("hex");
+const hash = async (p, s = randomBytes(16).toString("hex")) =>
+  s + ":" + (await promisify(scrypt)(p, s, 64)).toString("hex");
+await rows(`
+create schema if not exists hexa;
+create table if not exists hexa.users(id uuid primary key,email text unique not null,name text not null,password text not null,master boolean not null default false);
+create unique index if not exists one_master on hexa.users(master) where master;
+create table if not exists hexa.sessions(token text primary key,uid uuid references hexa.users,expires timestamptz not null);
+create table if not exists hexa.campaigns(id uuid primary key,created_by uuid references hexa.users,name text,description text,created_at timestamptz default now());
+create table if not exists hexa.characters(id uuid primary key,user_id uuid references hexa.users,campaign_id uuid references hexa.campaigns on delete set null,is_npc boolean,data jsonb not null,created_at timestamptz default now(),last_edited_at timestamptz default now());
+create table if not exists hexa.logs(id uuid primary key,user_id uuid references hexa.users,character_id uuid references hexa.characters on delete cascade,entry jsonb,created_at timestamptz default now());
+create table if not exists hexa.rolls(id uuid primary key,user_id uuid references hexa.users,entry jsonb,created_at timestamptz default now());
+delete from hexa.sessions where expires<=now();`);
+const master = await first("select * from hexa.users where master");
+if (!master)
+  await rows(
+    "insert into hexa.users values($1,$2,'Mestre',$3,true)",
+    randomUUID(),
+    email,
+    await hash(ADMIN_PASSWORD),
+  );
+else if (
+  master.email !== email ||
+  master.password !==
+    (await hash(ADMIN_PASSWORD, master.password.split(":")[0]))
+) {
+  await rows(
+    "update hexa.users set email=$1,password=$2 where master",
+    email,
+    await hash(ADMIN_PASSWORD),
+  );
+  await rows("delete from hexa.sessions where uid=$1", master.id);
+}
+const app = express(),
+  streams = new Set();
+app.set("trust proxy", 1);
+app.get("/health", async (req, res) => {
+  await rows("select 1");
+  res.sendStatus(200);
+});
+app.use(express.static("public", { maxAge: 0 }), cookieParser());
+app.use(
+  "/api",
+  (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (
+      req.method !== "GET" &&
+      (!req.is("application/json") || req.get("x-hexa") !== "1")
+    )
+      return res.sendStatus(403);
+    next();
+  },
+  express.json({ limit: "3mb" }),
+);
+const fail = (res, message, status = 400) =>
+  res.status(status).json({ error: { message } });
+const cookie = {
+  httpOnly: true,
+  secure: NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+};
+const profile = ({ id, email, name, master }) => ({
+  id,
+  email,
+  name,
+  role: master ? "master" : "player",
+});
+app.post(
+  "/api/auth/:action",
+  rateLimit({ windowMs: 600000, limit: 35 }),
+  async (req, res) => {
+    const { password, name } = req.body,
+      mail = String(req.body.email || "")
+        .trim()
+        .toLowerCase();
+    if (
+      !/^\S+@\S+\.\S+$/.test(mail) ||
+      mail.length > 254 ||
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 512
+    )
+      return fail(
+        res,
+        "Confira o e-mail e use uma senha de 8 a 512 caracteres.",
+      );
+    let u;
+    if (req.params.action === "register") {
+      u = await first(
+        "insert into hexa.users(id,email,name,password) values($1,$2,$3,$4) on conflict do nothing returning *",
+        randomUUID(),
+        mail,
+        String(name || mail.split("@")[0]).slice(0, 100),
+        await hash(password),
+      );
+      if (!u) return fail(res, "E-mail já cadastrado.");
+    } else {
+      u = await first("select * from hexa.users where email=$1", mail);
+      const check = await hash(password, u?.password.split(":")[0]);
+      if (!u || !timingSafeEqual(Buffer.from(check), Buffer.from(u.password)))
+        return fail(res, "E-mail ou senha incorretos.", 401);
+    }
+    const token = randomBytes(32).toString("hex");
+    await rows(
+      "insert into hexa.sessions values($1,$2,now()+interval '7 days')",
+      digest(token),
+      u.id,
+    );
+    res
+      .cookie("hexa", token, { ...cookie, maxAge: 604800000 })
+      .json(profile(u));
+  },
+);
+app.use("/api", async (req, res, next) => {
+  req.token = digest(req.cookies.hexa || "");
+  req.user = await first(
+    "select u.id,email,name,master,expires from hexa.users u join hexa.sessions s on u.id=s.uid where token=$1 and expires>now()",
+    req.token,
+  );
+  if (!req.user) return fail(res, "Entre novamente.", 401);
+  next();
+});
+app.get("/api/me", (req, res) => res.json(profile(req.user)));
+app.post("/api/logout", async (req, res) => {
+  await rows("delete from hexa.sessions where token=$1", req.token);
+  for (const s of streams) if (s.token === req.token) s.end();
+  res.clearCookie("hexa", cookie).json({});
+});
+app.get("/api/live", (req, res) => {
+  res.set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" });
+  res.write(": conectado\n\n");
+  res.token = req.token;
+  streams.add(res);
+  const timer = setInterval(
+    () =>
+      Date.now() >= req.user.expires.getTime()
+        ? res.end()
+        : res.write(": ping\n\n"),
+    20000,
+  );
+  res.on("close", () => {
+    clearInterval(timer);
+    streams.delete(res);
+  });
+});
+app.post(
+  "/api/live",
+  rateLimit({ windowMs: 60000, limit: 180 }),
+  (req, res) => {
+    const { event, payload, senderId } = req.body;
+    if (
+      ![
+        "dice_roll",
+        "dice_roll_live",
+        ...(req.user.master
+          ? ["timer_sync", "section_lock", "dice_history_clear"]
+          : []),
+      ].includes(event) ||
+      JSON.stringify(req.body).length > 64000
+    )
+      return res.sendStatus(403);
+    for (const s of streams)
+      if (s.token !== req.token)
+        s.write(
+          "data: " + JSON.stringify({ event, payload, senderId }) + "\n\n",
+        );
+    res.json({});
+  },
+);
+app.post("/api/data", async (req, res) => {
+  const { table, op, id = null, value: v = {} } = req.body,
+    { id: u, master: m } = req.user;
+  let data;
+  if (table === "characters") {
+    const where = " where ($1 or user_id=$2) and id=$3";
+    if (op === "read")
+      data = await rows(
+        "select * from hexa.characters where ($1 or user_id=$2) and ($3::uuid is null or id=$3) order by last_edited_at desc",
+        m,
+        u,
+        id,
+      );
+    if (op === "insert" && (m || !v.is_npc))
+      data = await rows(
+        "insert into hexa.characters(id,user_id,campaign_id,is_npc,data) values($1,$2,$3,$4,$5) returning *",
+        randomUUID(),
+        u,
+        v.campaign_id,
+        !!v.is_npc,
+        v.data,
+      );
+    if (op === "update") {
+      const old = await first(
+        "select * from hexa.characters" + where,
+        m,
+        u,
+        id,
+      );
+      if (old) {
+        if (!m) {
+          v.data.lockedSections = old.data.lockedSections || {};
+          for (const [key, locked] of Object.entries(v.data.lockedSections))
+            if (locked) v.data[key] = old.data[key];
+        }
+        data = await rows(
+          "update hexa.characters set data=$4,campaign_id=$5,last_edited_at=now()" +
+            where +
+            " and data=$6 returning *",
+          m,
+          u,
+          id,
+          v.data,
+          Object.hasOwn(v, "campaign_id") ? v.campaign_id : old.campaign_id,
+          old.data,
+        );
+        if (!data.length)
+          return fail(res, "Ficha alterada. Recarregue antes de salvar.", 409);
+      }
+    }
+    if (op === "delete")
+      data = await rows(
+        "delete from hexa.characters" + where + " returning id",
+        m,
+        u,
+        id,
+      );
+  }
+  if (table === "campaigns") {
+    if (op === "read")
+      data = await rows(
+        "select * from hexa.campaigns order by created_at desc",
+      );
+    if (m && op === "insert")
+      data = await rows(
+        "insert into hexa.campaigns(id,created_by,name,description) values($1,$2,$3,$4) returning *",
+        randomUUID(),
+        u,
+        v.name,
+        v.description,
+      );
+    if (m && op === "update")
+      data = await rows(
+        "update hexa.campaigns set name=$1,description=coalesce($2,description) where id=$3 returning *",
+        v.name,
+        v.description,
+        id,
+      );
+    if (m && op === "delete")
+      data = await rows(
+        "delete from hexa.campaigns where id=$1 returning id",
+        id,
+      );
+  }
+  if (table === "audit_logs") {
+    if (op === "insert")
+      data = await rows(
+        "insert into hexa.logs(id,user_id,character_id,entry) select $1,$2,id,$3 from hexa.characters where id=$4 and ($5 or user_id=$2) returning id",
+        randomUUID(),
+        u,
+        v,
+        v.character_id,
+        m,
+      );
+    if (op === "read")
+      data = (
+        await rows(
+          "select l.*,jsonb_build_object('data',jsonb_build_object('identification',c.data->'identification'),'user_id',c.user_id) as characters from hexa.logs l join hexa.characters c on c.id=l.character_id where ($1 or c.user_id=$2) order by l.created_at desc limit 40",
+          m,
+          u,
+        )
+      ).map(({ entry, ...row }) => ({ ...entry, ...row }));
+  }
+  if (table === "dice_rolls") {
+    if (op === "read")
+      data = (
+        await rows("select * from hexa.rolls order by created_at desc limit 40")
+      ).map(({ entry, ...row }) => ({ ...entry, ...row }));
+    if (op === "insert")
+      data = await rows(
+        "insert into hexa.rolls(id,user_id,entry) values($1,$2,$3) returning id",
+        randomUUID(),
+        u,
+        v,
+      );
+    if (m && op === "delete") {
+      await rows("delete from hexa.rolls");
+      data = [];
+    }
+  }
+  if (!data) return fail(res, "Operação não permitida.", 403);
+  res.json(data);
+});
+app.use((err, req, res, next) => {
+  console.error(err.code || err.name);
+  fail(res, "Não foi possível concluir a operação.", err.status || 500);
+});
+app.listen(PORT, () => console.log("HEXAEDRO ativo", PORT));

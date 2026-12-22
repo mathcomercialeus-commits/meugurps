@@ -1,0 +1,30 @@
+{
+  "name": "meugurps",
+  "version": "1.0.0",
+  "description": "HEXAEDRO para Render",
+  "main": "server.mjs",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mathcomercialeus-commits/meugurps.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mathcomercialeus-commits/meugurps/issues"
+  },
+  "homepage": "https://github.com/mathcomercialeus-commits/meugurps#readme",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}

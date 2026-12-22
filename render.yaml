@@ -1,10 +1,22 @@
 services:
   - type: web
     name: hexaedro
-    runtime: static
-    buildCommand: "test -s public/index.html && test -s public/programa.js && test -s public/estilo.css && test -s public/Logo-Hexaedro-sem-fundo.png"
-    staticPublishPath: ./public
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+    runtime: node
+    branch: render-postgres
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

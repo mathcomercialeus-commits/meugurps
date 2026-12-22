@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+const base = "http://127.0.0.1:" + process.env.PORT + "/api/";
+function client() {
+  let cookie = "";
+  return async (path, body, expected = 200) => {
+    const res = await fetch(base + path, {
+      headers: { cookie, "Content-Type": "application/json", "X-Hexa": "1" },
+      method: body ? "POST" : "GET",
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(res.status, expected, path);
+    if (path === "live" && !body) return res.body.getReader();
+    if (res.headers.has("set-cookie"))
+      cookie = res.headers.get("set-cookie").split(";")[0];
+    return res.json();
+  };
+}
+test(
+  "Mestre, jogadores, fichas, campanhas, rolagens e sessão",
+  { skip: !process.env.LOCAL_TEST },
+  async () => {
+    const a = client(),
+      b = client(),
+      c = client();
+    await a("auth/login", {
+      email: process.env.ADMIN_EMAIL,
+      password: process.env.ADMIN_PASSWORD,
+    });
+    assert.equal((await a("me")).role, "master");
+    for (const user of [b, c])
+      assert.equal(
+        (
+          await user("auth/register", {
+            email: randomUUID() + "@example.org",
+            password: randomUUID(),
+            role: "master",
+          })
+        ).role,
+        "player",
+      );
+    const campaign = {
+      table: "campaigns",
+      op: "insert",
+      value: { name: "Teste" },
+    };
+    await b("data", campaign, 403);
+    const [camp] = await a("data", campaign);
+    const table = "characters";
+    const [sheet] = await b("data", {
+      table,
+      op: "insert",
+      value: {
+        campaign_id: camp.id,
+        data: { identification: { name: "Teste" } },
+      },
+    });
+    const id = sheet.id;
+    assert.equal((await c("data", { table, id, op: "read" })).length, 0);
+    await c("data", { table, id, op: "update", value: { data: {} } }, 403);
+    assert.equal(
+      (await a("data", { table, id, op: "read" }))[0].campaign_id,
+      camp.id,
+    );
+    await b("data", {
+      table: "audit_logs",
+      op: "insert",
+      value: { character_id: id, field: "name" },
+    });
+    assert.equal(
+      (await b("data", { table: "audit_logs", op: "read" }))[0].characters.data
+        .identification.name,
+      "Teste",
+    );
+    const stream = await a("live");
+    await stream.read();
+    await b("live", { event: "dice_roll", payload: { total: 12 } });
+    assert.match(
+      new TextDecoder().decode((await stream.read()).value),
+      /dice_roll/,
+    );
+    await stream.cancel();
+    await b("data", {
+      table: "dice_rolls",
+      op: "insert",
+      value: { total: 12 },
+    });
+    assert.equal(
+      (await a("data", { table: "dice_rolls", op: "read" }))[0].total,
+      12,
+    );
+    await b("logout", {});
+    await b("me", undefined, 401);
+  },
+);
