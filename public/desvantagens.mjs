@@ -7,6 +7,19 @@ export function custoDesvantagem(item) {
   return -Math.abs(custo) * niveis;
 }
 
+export function bonusCriacao(itens) {
+  if (!Array.isArray(itens)) return 0;
+  return itens.reduce(
+    (bonus, item) => (item.adquirida ? bonus : bonus - custoDesvantagem(item)),
+    0,
+  );
+}
+
+export function balancoFicha(base, gastos, bonus) {
+  const orcamento = base + bonus;
+  return { gastos, orcamento, saldo: orcamento - gastos };
+}
+
 export function resumoDesvantagens(itens, social, atributos, vontade) {
   const custos = itens.filter((item) => !item.adquirida).map(custoDesvantagem);
   const total = custos.reduce((soma, valor) => soma + valor, 0);

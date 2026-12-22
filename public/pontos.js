@@ -1,3 +1,4 @@
+import { bonusCriacao } from "./desvantagens.mjs";
 import { request } from "./api.js";
 export const totalFicha = (i) =>
   Number(i?.totalPoints ?? 100) + Number(i?.experiencePoints || 0);
@@ -294,7 +295,13 @@ function EditarPontos({ react: R, entry, apply }) {
       "div",
       { className: "xp-info" },
       h("span", null, "Resgatados: " + (i?.experiencePoints || 0) + " XP"),
-      h("span", null, "Total: " + totalFicha(i) + " pts"),
+      h(
+        "span",
+        null,
+        "Total: " +
+          (totalFicha(i) + bonusCriacao(entry.data.disadvantages)) +
+          " pts",
+      ),
       h(
         "strong",
         null,

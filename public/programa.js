@@ -1,4 +1,4 @@
-import {custoDesvantagem, resumoDesvantagens, camposDesvantagem} from "./desvantagens.mjs";
+import {balancoFicha, bonusCriacao, custoDesvantagem, resumoDesvantagens, camposDesvantagem} from "./desvantagens.mjs";
 import {Seguranca} from "./seguranca.js";
 import {ColarImagem} from "./colar-imagem.js";
 import {PontosMestre,Resgate,totalFicha,usePontos} from "./pontos.js";
@@ -15313,7 +15313,7 @@ var Da = {
                           children: [
                             (0, q.jsx)(`span`, { children: `Pontos totais` }),
                             (0, q.jsx)(`b`, {
-                              children: totalFicha(y),
+                              children: totalFicha(y) + bonusCriacao(v?.disadvantages),
                             }),
                           ],
                         }),
@@ -15939,10 +15939,12 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
         0,
       ),
       resumoDesv = resumoDesvantagens(c.disadvantages || [], fichaSocial, [[F,L],[I,R],[te,z],[ne,ie]], ae),
-      Se = resumoDesv.total,
-      Ce = oe + be + V + fichaSocial.magia + fichaSocial.social + H + Se,
-      we = totalFicha(e.is_npc ? c.identification : e.data.identification),
-      Te = we - Ce,
+      bonusDesv = bonusCriacao(c.disadvantages || []),
+      {gastos: Ce, orcamento: we, saldo: Te} = balancoFicha(
+        totalFicha(e.is_npc ? c.identification : e.data.identification),
+        oe + be + V + fichaSocial.magia + fichaSocial.social + H,
+        bonusDesv,
+      ),
       Ee = { st: F, dx: I, iq: te, ht: ne, will: re },
       De = c.identification?.avatar || Do;
     return (0, q.jsxs)(`section`, {
@@ -16253,6 +16255,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                           ],
                         }),
                         ],
+                        q.jsxs("div", {className:"xp-info",children:["Bônus por desvantagens",q.jsx("strong",{children:"+"+bonusDesv+" pts"})]}),
                         (0, q.jsxs)(`div`, {
                           style: {
                             display: `flex`,
@@ -16330,11 +16333,8 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                             }),
                             (0, q.jsxs)(`span`, {
                               children: [
-                                `Desvantagens: `,
-                                (0, q.jsxs)(`strong`, {
-                                  style: { color: `var(--ruby)` },
-                                  children: [Se, `p`],
-                                }),
+                                `Saldo disponível: `,
+                                q.jsx("strong", {style:{color:Te>=0?"var(--teal)":"var(--ruby)"},children:Te+"p"}),
                               ],
                             }),
                           ],
@@ -18537,7 +18537,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                             children: `Custo (+Pts):`,
                                           }),
                                           (0, q.jsx)(`input`, {
-                                            type: `number`,
+                                            type: `number`, min: 0, "aria-label":"Custo da vantagem",
                                             className: `sheet-param-input`,
                                             style: {
                                               width: 60,
@@ -18551,7 +18551,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                                 `advantages`,
                                                 t,
                                                 `cost`,
-                                                Number(e.target.value),
+                                                e.target.value === "" ? "" : Math.abs(Number(e.target.value)),
                                               ),
                                           }),
                                         ],
@@ -18631,7 +18631,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                         onClick: () =>
                           A(`advantages`, {
                             name: ``,
-                            cost: 10,
+                            cost: "",
                             book: `Módulo Básico`,
                             page: ``,
                             description: ``,
@@ -18654,7 +18654,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                       ],
                     }),
                     q.jsxs("div",{className:"social-note",children:[
-                      q.jsx("strong",{style:{color:"var(--gold-soft)"},children:"Bônus no saldo: +" + Math.abs(Se) + " pts"}),
+                      q.jsx("strong",{style:{color:"var(--gold-soft)"},children:"Bônus no orçamento: +" + bonusDesv + " pts"}),
                       " · Limite sugerido: " + resumoDesv.usados + " / 40 pts",
                       q.jsx("p",{children:"Na criação, 5 ou −5 acrescentam 5 pontos ao saldo. Use 1 nível para custos fixos. O limite inclui também traços sociais negativos, Vontade Fraca e atributos abaixo de 8."}),
                       resumoDesv.alerta && q.jsx("p",{style:{color:"#ffad8c"},children:"Acima do limite sugerido de 40 pontos. Confira com o mestre."})
@@ -18704,7 +18704,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                               borderRadius: 4,
                                               border: `1px solid rgba(139,30,45,0.4)`,
                                             },
-                                            children: [custoDesvantagem(e), e.adquirida ? " pts · sem bônus" : " pts"],
+                                            children: e.adquirida ? [custoDesvantagem(e), " pts · sem bônus"] : ["+", Math.abs(custoDesvantagem(e)), " pts no orçamento"],
                                           }),
                                           !N(`traits`) &&
                                             (0, q.jsx)(`button`, {

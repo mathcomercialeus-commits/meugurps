@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resumoDesvantagens } from "./public/desvantagens.mjs";
+import {
+  balancoFicha,
+  bonusCriacao,
+  resumoDesvantagens,
+} from "./public/desvantagens.mjs";
 import { calcularFicha } from "./public/ficha-social.mjs";
 const resumo = (itens, ajustes = {}, atributos = [], vontade = 0) =>
   resumoDesvantagens(
@@ -11,7 +15,7 @@ const resumo = (itens, ajustes = {}, atributos = [], vontade = 0) =>
   );
 
 test("Adicionar uma linha não altera o saldo e 5 ou -5 dão cinco pontos", () => {
-  const saldo = (itens) => 100 - 40 - resumo(itens).total;
+  const saldo = (itens) => balancoFicha(100, 40, bonusCriacao(itens)).saldo;
   assert.equal(saldo([]), 60);
   assert.equal(saldo([{ cost: "" }]), 60);
   assert.equal(saldo([{ cost: 5 }]), 65);
@@ -38,4 +42,14 @@ test("A referência de 40 pontos não duplica créditos nem corta uma desvantage
     ],
   );
   assert.deepEqual(r, { total: -20, usados: 50, alerta: true });
+});
+test("10 de orçamento, 5 de vantagem e 5 de desvantagem preservam o gasto", () => {
+  for (const cost of [5, -5]) {
+    const bonus = bonusCriacao([{ cost }, { cost: 10, adquirida: true }]);
+    assert.deepEqual(balancoFicha(10, 5, bonus), {
+      gastos: 5,
+      orcamento: 15,
+      saldo: 10,
+    });
+  }
 });
