@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: hexaedro-rpg-al8f
+    name: hexaedro-rpg
     runtime: node
     branch: render-postgres
     plan: 0.5c-512mb
