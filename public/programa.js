@@ -16791,7 +16791,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 color: `var(--muted)`,
                                 display: `block`,
                               },
-                              children: `Esquiva (Dodge)`,
+                              children: `Deslocamento (Move)`,
                             }),
                             (0, q.jsx)(`strong`, {
                               style: {
@@ -16799,16 +16799,15 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 color: `var(--ivory)`,
                                 margin: `2px 0`,
                               },
-                              children: ge,
+                              children: me,
                             }),
-                            q.jsx("small",{className:"dp-total", children:dadosMovimento.esquiva+" + "+protecao.total+" DP"}),
-                            (0, q.jsxs)(`button`, {
-                              type: `button`,
-                              disabled: ge <= 0,
-                              className: `action-btn-roll combat-roll-btn`,
-                              onClick: () => i(`Defesa Ativa: Esquiva`, ge),
-                              title: `Rolar 3d6 contra Esquiva (${ge})`,
-                              children: [(0, q.jsx)(qa, { size: 12 }), ` 3d6`],
+                            (0, q.jsx)(`span`, {
+                              style: {
+                                fontSize: 10,
+                                color: `var(--muted)`,
+                                marginTop: 4,
+                              },
+                              children: `m/s`,
                             }),
                           ],
                         }),
@@ -16830,7 +16829,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 color: `var(--muted)`,
                                 display: `block`,
                               },
-                              children: `Deslocamento (Move)`,
+                              children: `Esquiva (Dodge)`,
                             }),
                             (0, q.jsx)(`strong`, {
                               style: {
@@ -16838,15 +16837,16 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                                 color: `var(--ivory)`,
                                 margin: `2px 0`,
                               },
-                              children: me,
+                              children: ge,
                             }),
-                            (0, q.jsx)(`span`, {
-                              style: {
-                                fontSize: 10,
-                                color: `var(--muted)`,
-                                marginTop: 4,
-                              },
-                              children: `m/s`,
+                            q.jsx("small",{className:"dp-total", children:dadosMovimento.esquiva+" + "+protecao.total+" DP"}),
+                            (0, q.jsxs)(`button`, {
+                              type: `button`,
+                              disabled: ge <= 0,
+                              className: `action-btn-roll combat-roll-btn`,
+                              onClick: () => i(`Defesa Ativa: Esquiva`, ge),
+                              title: `Rolar 3d6 contra Esquiva (${ge})`,
+                              children: [(0, q.jsx)(qa, { size: 12 }), ` 3d6`],
                             }),
                           ],
                         }),
