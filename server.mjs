@@ -53,6 +53,7 @@ create unique index if not exists region_name on hexa.places(lower(name)) where 
 create unique index if not exists city_name on hexa.places(parent_id,lower(name)) where parent_id is not null;
 alter table hexa.characters add column if not exists place_id uuid references hexa.places(id) on delete restrict;
 alter table hexa.characters add column if not exists monster boolean not null default false;
+alter table hexa.characters add column if not exists locked_xp integer not null default 0;
 alter table hexa.characters add column if not exists pending_xp integer not null default 0;
 alter table hexa.characters add column if not exists xp_version integer not null default 0;
 -- Corrige apenas a RD base herdada do antigo modelo de NPC.
@@ -273,7 +274,7 @@ app.post("/api/atlas", async (req, res) => {
     throw err;
   }
 });
-const pointFields = `id,user_id,pending_xp,xp_version,
+const pointFields = `id,user_id,locked_xp,pending_xp,xp_version,
   data#>'{identification,totalPoints}' as budget,
   data#>'{identification,experiencePoints}' as claimed`;
 app.get("/api/points", async (req, res) => {
@@ -293,7 +294,47 @@ app.post("/api/points", async (req, res) => {
   if (!Number.isSafeInteger(version) || version < 0)
     return fail(res, "Atualize a ficha.");
   let result;
-  if (action === "claim") {
+  if (action === "award") {
+    if (!master) return fail(res, "Somente o mestre pode atribuir XP.", 403);
+    const { targets } = req.body;
+    if (
+      !Array.isArray(targets) ||
+      !targets.length ||
+      targets.some(
+        (t) =>
+          !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(t?.id) ||
+          !Number.isSafeInteger(t.version) ||
+          t.version < 0,
+      ) ||
+      new Set(targets.map((t) => t.id)).size !== targets.length ||
+      !Number.isSafeInteger(amount) ||
+      amount < 1 ||
+      amount > 1000000
+    )
+      return fail(res, "Confira a seleção e a quantidade de XP.");
+    // Lock in a stable order and credit only if every selected sheet is current.
+    result = await rows(
+      `with eligible as (
+        select c.id from hexa.characters c
+        join jsonb_to_recordset($1::jsonb) as t(id uuid, version bigint)
+          on c.id=t.id and c.xp_version=t.version
+        where not c.is_npc and c.locked_xp::bigint+c.pending_xp+$2::int <= 2147483647
+        order by c.id for update of c
+      )
+      update hexa.characters set locked_xp=locked_xp+$2, xp_version=xp_version+1
+      where id in (select id from eligible) and (select count(*) from eligible)=$3
+      returning ${pointFields}`,
+      JSON.stringify(targets),
+      amount,
+      targets.length,
+    );
+    if (!result.length)
+      return fail(
+        res,
+        "Uma ficha mudou. Nenhum XP atribuído. Confira e tente novamente.",
+        409,
+      );
+  } else if (action === "claim") {
     result = await first(
       `update hexa.characters set
    data=jsonb_set(data,'{identification,experiencePoints}',to_jsonb(coalesce((data#>>'{identification,experiencePoints}')::numeric,0)+pending_xp)),
@@ -312,7 +353,7 @@ app.post("/api/points", async (req, res) => {
       action !== "cancel" &&
       (!Number.isSafeInteger(amount) ||
         amount < (action === "grant" ? 1 : 0) ||
-        amount > 1000000)
+        amount > (action === "grant" ? 2147483647 : 1000000))
     )
       return fail(res, "Informe um número inteiro válido.");
     if (action === "budget")
@@ -326,8 +367,11 @@ app.post("/api/points", async (req, res) => {
       );
     else
       result = await first(
-        `update hexa.characters set pending_xp=case when $3::integer=0 then 0 else pending_xp+$3 end,
- xp_version=xp_version+1 where id=$1 and not is_npc and xp_version=$2 returning ${pointFields}`,
+        `update hexa.characters set
+ locked_xp=case when $3::integer=0 then locked_xp+pending_xp else locked_xp-$3 end,
+ pending_xp=case when $3=0 then 0 else pending_xp+$3 end,
+ xp_version=xp_version+1 where id=$1 and not is_npc and xp_version=$2
+ and locked_xp >= $3 and ($3>0 or pending_xp>0) returning ${pointFields}`,
         id,
         version,
         action === "cancel" ? 0 : amount,
@@ -339,9 +383,13 @@ app.post("/api/points", async (req, res) => {
       "Nenhuma autorização disponível ou saldo alterado. Confira os pontos e tente novamente.",
       409,
     );
-  for (const client of streams)
-    if (client.master || client.uid === result.user_id)
-      client.write("event: points\ndata: " + JSON.stringify(result) + "\n\n");
+  for (const client of streams) {
+    const visible = client.master
+      ? result
+      : [result].flat().filter((row) => row.user_id === client.uid);
+    if (client.master || visible.length)
+      client.write("event: points\ndata: " + JSON.stringify(visible) + "\n\n");
+  }
   res.json(result);
 });
 app.post("/api/data", async (req, res) => {
@@ -379,7 +427,11 @@ app.post("/api/data", async (req, res) => {
     if (op === "insert" && data?.[0] && !data[0].is_npc)
       for (const client of streams)
         if (client.master && client.uid !== u)
-          client.write("event: new-player\ndata: " + JSON.stringify({ id: data[0].id }) + "\n\n");
+          client.write(
+            "event: new-player\ndata: " +
+              JSON.stringify({ id: data[0].id }) +
+              "\n\n",
+          );
     if (op === "update") {
       const old = await first(
         "select * from hexa.characters" + where,

@@ -12,6 +12,7 @@ export function usePontos(React, user, setRows, setCurrent) {
           return row;
         return {
           ...row,
+          locked_xp: p.locked_xp,
           pending_xp: p.pending_xp,
           xp_version: p.xp_version,
           data: {
@@ -55,7 +56,7 @@ export function usePontos(React, user, setRows, setCurrent) {
 function useOperacao(React, entry, apply) {
   const [busy, setBusy] = React.useState(false),
     [message, notify] = React.useState("");
-  async function run(action, amount) {
+  async function run(action, amount, targets) {
     if (busy) return;
     setBusy(true);
     notify("");
@@ -63,6 +64,7 @@ function useOperacao(React, entry, apply) {
       const result = await request("points", {
         id: entry.id,
         version: entry.xp_version || 0,
+        targets,
         action,
         amount,
       });
@@ -70,8 +72,9 @@ function useOperacao(React, entry, apply) {
       notify(
         {
           claim: "Pontos adicionados ao saldo.",
+          award: amount + " XP atribuídos por ficha (" + targets?.length + ").",
           budget: "Orçamento salvo.",
-          grant: "XP autorizado. Aguardando resgate.",
+          grant: "Autorização registrada.",
           cancel: "Autorização cancelada.",
         }[action],
       );
@@ -86,6 +89,102 @@ function useOperacao(React, entry, apply) {
     }
   }
   return { busy, message, run };
+}
+function Atribuir({ react: R, rows, apply }) {
+  const h = R.createElement;
+  const [checked, check] = R.useState([]);
+  const chosen = rows.filter((row) => checked.includes(row.id));
+  const { busy, message, run } = useOperacao(R, rows[0], apply);
+  const all = chosen.length === rows.length;
+  return h(
+    "form",
+    {
+      className: "xp-batch",
+      onSubmit: async (e) => {
+        e.preventDefault();
+        const input = e.currentTarget.elements.amount;
+        const targets = chosen.map((row) => ({
+          id: row.id,
+          version: row.xp_version || 0,
+        }));
+        if (await run("award", Number(input.value), targets)) {
+          input.value = "";
+          check([]);
+        }
+      },
+    },
+    h("strong", null, "Atribuir XP sem liberar o resgate"),
+    h(
+      "label",
+      null,
+      h("input", {
+        type: "checkbox",
+        checked: all,
+        disabled: busy,
+        onChange: () => check(all ? [] : rows.map((row) => row.id)),
+      }),
+      "Selecionar todos (" + chosen.length + " de " + rows.length + ")",
+    ),
+    h(
+      "div",
+      { className: "xp-list" },
+      rows.map((row) => {
+        const i = row.data.identification || {};
+        const on = checked.includes(row.id);
+        return h(
+          "label",
+          { key: row.id },
+          h("input", {
+            type: "checkbox",
+            checked: on,
+            disabled: busy,
+            onChange: () =>
+              check(
+                on
+                  ? checked.filter((id) => id !== row.id)
+                  : [...checked, row.id],
+              ),
+          }),
+          (i.name || "Sem nome") +
+            " · " +
+            (i.player || "Jogador") +
+            " · " +
+            ((row.locked_xp || 0) + (row.pending_xp || 0)) +
+            " XP não resgatados",
+        );
+      }),
+    ),
+    h(
+      "div",
+      { className: "xp-info" },
+      h(
+        "label",
+        null,
+        "XP por ficha",
+        h("input", {
+          type: "number",
+          name: "amount",
+          required: true,
+          min: 1,
+          max: 1000000,
+          disabled: busy,
+        }),
+      ),
+      h(
+        "button",
+        {
+          className: "button button-primary",
+          disabled: busy || !chosen.length,
+        },
+        "Atribuir XP (" + chosen.length + ")",
+      ),
+    ),
+    h(
+      "p",
+      { role: "status" },
+      message || "Cada ficha marcada recebe a quantidade informada.",
+    ),
+  );
 }
 export function PontosMestre({ react: R, rows, apply }) {
   const h = R.createElement;
@@ -107,7 +206,7 @@ export function PontosMestre({ react: R, rows, apply }) {
           h(
             "label",
             null,
-            "Personagem",
+            "Orçamento e autorização individual",
             h(
               "select",
               { value: entry.id, onChange: (e) => setSelected(e.target.value) },
@@ -127,6 +226,15 @@ export function PontosMestre({ react: R, rows, apply }) {
             ),
           ),
           h(EditarPontos, { react: R, entry, apply, key: entry.id }),
+          h(Atribuir, {
+            react: R,
+            rows,
+            apply,
+            key: rows
+              .map((row) => row.id)
+              .sort()
+              .join(","),
+          }),
         ),
   );
 }
@@ -155,10 +263,10 @@ function EditarPontos({ react: R, entry, apply }) {
           type: "number",
           name: "amount",
           min: budget ? 0 : 1,
-          max: 1000000,
+          max: budget ? 1000000 : entry.locked_xp,
           step: 1,
           required: true,
-          disabled: busy,
+          disabled: busy || (!budget && !entry.locked_xp),
           placeholder: budget ? "0" : "Ex.: 5",
           defaultValue: budget ? (i?.totalPoints ?? 100) : "",
         }),
@@ -167,7 +275,7 @@ function EditarPontos({ react: R, entry, apply }) {
         "button",
         {
           className: "button " + (budget ? "button-outline" : "button-primary"),
-          disabled: busy,
+          disabled: busy || (!budget && !entry.locked_xp),
         },
         button,
       ),
@@ -187,7 +295,24 @@ function EditarPontos({ react: R, entry, apply }) {
       { className: "xp-info" },
       h("span", null, "Resgatados: " + (i?.experiencePoints || 0) + " XP"),
       h("span", null, "Total: " + totalFicha(i) + " pts"),
-      h("strong", null, "Pendentes: " + (entry.pending_xp || 0) + " XP"),
+      h(
+        "strong",
+        null,
+        "XP não resgatado: " +
+          ((entry.locked_xp || 0) + (entry.pending_xp || 0)),
+      ),
+      h("span", null, "Bloqueado: " + (entry.locked_xp || 0)),
+      h("span", null, "Autorizado: " + (entry.pending_xp || 0)),
+      entry.locked_xp > 0 &&
+        h(
+          "button",
+          {
+            className: "button button-outline",
+            disabled: busy,
+            onClick: () => run("grant", entry.locked_xp),
+          },
+          "Autorizar tudo",
+        ),
       entry.pending_xp > 0 &&
         h(
           "button",
@@ -196,14 +321,14 @@ function EditarPontos({ react: R, entry, apply }) {
             disabled: busy,
             onClick: () => run("cancel"),
           },
-          "Cancelar pendentes",
+          "Revogar autorização",
         ),
     ),
     h(
       "p",
       { role: "status" },
       message ||
-        "As autorizações se acumulam. O jogador precisa resgatar o XP na ficha.",
+        "Autorize parte do XP bloqueado ou todo o saldo. Revogar mantém o XP na ficha.",
     ),
   );
 }
@@ -219,7 +344,8 @@ export function Resgate({ react: R, entry, apply, owner }) {
     { className: "resgate-xp" },
     line("Orçamento inicial", i?.totalPoints ?? 100),
     line("XP resgatado", i?.experiencePoints ?? 0),
-    line("Pontos autorizados", pending),
+    line("XP não resgatado", pending + (entry.locked_xp || 0)),
+    line("Disponível para resgate", pending),
     owner &&
       h(
         "button",

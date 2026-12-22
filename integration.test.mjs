@@ -111,9 +111,39 @@ test(
     await b("points", { id, action: "claim", version: 0 }, 409);
     assert.equal((await a("points", manage)).budget, 120);
     await b("points", { ...manage, action: "grant", version: 1 }, 403);
-    await a("points", { id, action: "grant", version: 1, amount: 8 });
-    await a("points", { id, action: "cancel", version: 2 });
-    await b("points", { id, action: "claim", version: 3 }, 409);
+    const [other] = await c("data", {
+      table,
+      op: "insert",
+      value: { campaign_id: camp.id, data: sheet.data },
+    });
+    const award = {
+      action: "award",
+      amount: 8,
+      version: 1,
+      targets: [
+        { id, version: 1 },
+        { id: other.id, version: 0 },
+      ],
+    };
+    await b("points", award, 403);
+    await a(
+      "points",
+      { ...award, targets: [...award.targets, award.targets[0]] },
+      400,
+    );
+    const batch = await a("points", award);
+    assert.deepEqual(
+      batch.map((row) => row.locked_xp),
+      [8, 8],
+    );
+    await a(
+      "points",
+      { ...award, targets: [{ id, version: 2 }, award.targets[1]] },
+      409,
+    );
+    await b("points", { id, action: "claim", version: 2 }, 409);
+    await a("points", { ...award, amount: 6, targets: [{ id, version: 2 }] });
+    await a("points", { id, action: "grant", version: 3, amount: 15 }, 409);
     await a("points", { id, action: "grant", version: 3, amount: 4 });
     await a("points", { id, action: "grant", version: 4, amount: 6 });
     await c("points", { id, action: "claim", version: 5 }, 409);
@@ -145,6 +175,18 @@ test(
     assert.equal(stale.data.identification.totalPoints, 120);
     assert.equal(stale.data.identification.experiencePoints, 10);
     assert.equal(stale.pending_xp, 0);
+    assert.equal(stale.locked_xp, 4);
+    await a("points", { id, action: "grant", version: 6, amount: 4 });
+    assert.equal(
+      (await a("points", { id, action: "cancel", version: 7 })).locked_xp,
+      4,
+    );
+    await b("points", { id, action: "claim", version: 8 }, 409);
+    await a("points", { id, action: "grant", version: 8, amount: 4 });
+    assert.equal(
+      (await b("points", { id, action: "claim", version: 9 })).claimed,
+      14,
+    );
 
     assert.equal((await c("data", { table, id, op: "read" })).length, 0);
     await c("data", { table, id, op: "update", value: { data: {} } }, 403);

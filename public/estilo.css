@@ -1226,3 +1226,9 @@ textarea.conduta-texto {
 .resgate-xp .button{width:100%;margin-top:14px}
 .painel-xp button:disabled,.resgate-xp button:disabled{opacity:.45;cursor:not-allowed}
 .painel-xp p[role],.resgate-xp p[role],.colar-imagem p{font-size:13px;color:var(--muted);margin:8px 0 0}
+.xp-batch{border-top:1px solid #d4af3755;margin-top:18px;padding-top:16px}
+.xp-batch strong{color:var(--gold-soft)}
+.xp-list{max-height:220px;overflow:auto;background:#0003;border-radius:6px}
+.xp-batch label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;padding:9px;margin:0;cursor:pointer;text-transform:none;letter-spacing:normal;font-size:14px}
+.xp-batch label:has(input:checked){background:#d4af371a;color:var(--gold-soft)}
+.xp-batch input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--gold-soft)}
