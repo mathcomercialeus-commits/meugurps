@@ -5,7 +5,7 @@ A branch `render-postgres` usa um Web Service Node.js e PostgreSQL. O servidor a
 ## Instalação
 
 1. Use um PostgreSQL dedicado no Render. Escolha a mesma região para banco e site. Copie a Internal Database URL. Verifique os custos e a validade do plano antes de criar recursos.
-2. Em New → Blueprint, selecione o repositório meugurps, branch render-postgres e render.yaml. O modelo usa um serviço web gratuito que pode hibernar. Se preferir configurar manualmente, use Node 24, build `npm ci --omit=dev`, start `npm start`, health check `/health` e uma instância.
+2. Em New → Blueprint, selecione o repositório meugurps, branch render-postgres e render.yaml. O modelo usa uma instância web paga de 0,5 CPU e 512 MB. O PostgreSQL é cobrado separadamente. Se preferir configurar manualmente, use Node 24, build `npm ci --omit=dev`, start `npm start`, health check `/health` e uma instância.
 3. Defina os valores abaixo em Environment. Nunca salve segredos no repositório nem no navegador dos jogadores.
 4. Abra o endereço HTTPS do Web Service e use **Acessar conta** com o e-mail e a senha do mestre. O servidor cria as tabelas e o mestre na primeira inicialização. A opção Criar conta é para jogadores.
 

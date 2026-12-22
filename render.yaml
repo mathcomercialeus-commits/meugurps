@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: hexaedro-rpg
+    name: hexaedro-rpg-al8f
     runtime: node
     branch: render-postgres
-    plan: free
+    plan: 0.5c-512mb
     region: virginia
     buildCommand: npm ci --omit=dev
     startCommand: npm start
