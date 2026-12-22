@@ -16459,19 +16459,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
                     }),
                     (0, q.jsxs)(`label`, {
                       children: [
-                        `Peculiaridades`,
-                        (0, q.jsx)("textarea", {
-                          rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
-                          value: c.interpretation?.quirks || ``,
-                          disabled: N(`interpretation`),
-                          placeholder: `Ex.: Anota tudo em grimório de bolso`,
-                          onChange: (e) =>
-                            D(`interpretation.quirks`, e.target.value),
-                        }),
-                      ],
-                    }),
-                    (0, q.jsxs)(`label`, {
-                      children: [
                         `Objetivo Imediato`,
                         (0, q.jsx)("textarea", {
                           rows: 4, className: "conduta-texto", ref: el => ajustarConduta(el),
