@@ -15027,6 +15027,10 @@ var Da = {
       ],
     });
   },
+  fichaNaoJogavel = (row) => !!(
+    row.is_npc || row.monster || row.data?.isNpc ||
+    /\(npc\)/i.test(row.data?.identification?.name || "")
+  ),
   To = ({
     characters: e,
     campaigns: t,
@@ -19499,12 +19503,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       [ne, re] = (0, _.useState)(``),
       [L, R] = (0, _.useState)(!1),
       z = (e) => e.campaign_id ?? e.data?.campaignId ?? null,
-      ie = (e) =>
-        !!(
-          e.is_npc ||
-          e.data?.isNpc ||
-          (e.data?.identification?.name || ``).toLowerCase().includes(`(npc)`)
-        ),
+      ie = fichaNaoJogavel,
       ae = t.find((e) => e.id === n) || null,
       oe = n !== `__all__` && n !== `__legacy__` ? n : null,
       se = e.filter((e) => {
@@ -48463,7 +48462,7 @@ var Gg = ({ request: e, onClose: t }) => {
             }),
             e === `avatares` &&
               (0, q.jsx)(To, {
-                characters: n,
+                characters: n.filter(row => !fichaNaoJogavel(row)),
                 campaigns: i,
                 selectedCampaignId: o,
                 onSelectCampaign: s,
