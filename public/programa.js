@@ -15708,28 +15708,6 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
       [d, f] = (0, _.useState)(`idle`),
       [p, m] = (0, _.useState)(!1),
       [h, g] = (0, _.useState)(``),
-      [v, y] = (0, _.useState)(!1),
-      [b, x] = (0, _.useState)(`3d6`),
-      [S, C] = (0, _.useState)(``),
-      w = (e) => {
-        let t = Zi((e ?? b).trim());
-        if (!t) {
-          a(`Comando inválido. Use ex: d100, d20, 3d6, 2d8+3 ou 4#3d6`);
-          return;
-        }
-        e && x(e);
-        let n = S.trim() ? parseInt(S.trim(), 10) : void 0,
-          r = n !== void 0 && Number.isFinite(n) ? n : void 0;
-        i(
-          `Rolagem Livre (${t.normalized})`,
-          r,
-          t.diceCount,
-          t.modifier,
-          !1,
-          t.diceSides,
-          t.repeatCount,
-        );
-      },
       T = (0, _.useRef)(null);
     ((0, _.useEffect)(() => {
       ((u.current = e.data), l(e.data));
@@ -19074,13 +19052,47 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
               ],
             }),
           }),
+        !n && q.jsx(HistoricoMesa,{rolls:o,clear:s,roll:i,notify:a}),
+      ],
+    });
+  },
+  HistoricoMesa = ({rolls:o=[],clear:s,roll:i,notify:a}) => {
+    const [v, y] = (0, _.useState)(!1),
+      [b, x] = (0, _.useState)(`3d6`),
+      [S, C] = (0, _.useState)(``),
+      w = (e) => {
+        let t = Zi((e ?? b).trim());
+        if (!t) {
+          a(`Comando inválido. Use ex: d100, d20, 3d6, 2d8+3 ou 4#3d6`);
+          return;
+        }
+        e && x(e);
+        let n = S.trim() ? parseInt(S.trim(), 10) : void 0,
+          r = n !== void 0 && Number.isFinite(n) ? n : void 0;
+        i(
+          `Rolagem Livre (${t.normalized})`,
+          r,
+          t.diceCount,
+          t.modifier,
+          !1,
+          t.diceSides,
+          t.repeatCount,
+        );
+      };
+    _.useEffect(()=>{
+      if (!v) return;
+      const close = event => { if(event.key==="Escape") y(false); };
+      window.addEventListener("keydown",close);
+      return ()=>window.removeEventListener("keydown",close);
+    },[v]);
+    return q.jsxs(_.Fragment,{children:[
         (0, q.jsxs)(`button`, {
-          type: `button`,
+          className:"mesa-toggle", "aria-expanded":v, type: `button`,
           onClick: () => y(!v),
           style: {
             position: `fixed`,
-            top: 90,
-            right: v ? 330 : 0,
+            top: "32vh",
+            right: 0,
             zIndex: 850,
             background: `linear-gradient(135deg, rgba(23, 24, 34, 0.98), rgba(14, 15, 22, 0.98))`,
             border: `1px solid rgba(212, 175, 55, 0.45)`,
@@ -19089,7 +19101,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             borderBottomLeftRadius: 8,
             padding: `8px 12px`,
             color: `var(--gold)`,
-            display: `flex`,
+            display: v ? "none" : "flex",
             alignItems: `center`,
             gap: 6,
             cursor: `pointer`,
@@ -19116,12 +19128,13 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
           ],
         }),
         (0, q.jsxs)(`aside`, {
+          className:"mesa-history", "aria-label":"Histórico da mesa", inert:!v,
           style: {
             position: `fixed`,
-            top: 70,
+            top: 10,
             right: 0,
-            bottom: 80,
-            width: 330,
+            bottom: 105,
+            width: "min(100vw, 360px)",
             zIndex: 840,
             background: `linear-gradient(180deg, rgba(20, 21, 30, 0.98), rgba(12, 13, 18, 0.98))`,
             borderLeft: `1px solid rgba(212, 175, 55, 0.35)`,
@@ -19131,7 +19144,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             flexDirection: `column`,
             transition: `transform 0.25s ease`,
             transform: v ? `translateX(0)` : `translateX(100%)`,
-            overflow: `hidden`,
+            overflow: "auto",
           },
           children: [
             (0, q.jsxs)(`div`, {
@@ -19325,7 +19338,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
             (0, q.jsx)(`div`, {
               style: {
-                flex: 1,
+                flex: "1 0 150px",
                 overflowY: `auto`,
                 padding: `10px 12px`,
                 display: `flex`,
@@ -19446,8 +19459,7 @@ var Do = `https://images.unsplash.com/photo-1578632767115-351597cf2477?w=600&aut
             }),
           ],
         }),
-      ],
-    });
+    ]});
   },
   Ao = ({
     aplicarPontos,
@@ -48284,7 +48296,7 @@ var Gg = ({ request: e, onClose: t }) => {
               onClick: () => t("atlas"),
               children: [q.jsx("i",{children:"♞"})," NPCs e monstros"]
             }),
-            (0, q.jsxs)(`button`, {
+            !R && (0, q.jsxs)(`button`, {
                   className: `nav-item ${e === `dados` ? `is-active` : ``}`,
                   onClick: () => t(`dados`),
                   children: [
@@ -48550,7 +48562,7 @@ var Gg = ({ request: e, onClose: t }) => {
                       }),
                     ],
                   })),
-            e === `dados` &&
+            !R && e === `dados` &&
               (0, q.jsx)(jo, {
                 onRollLocal: te,
                 onOpenDice3D: re,
@@ -48570,6 +48582,7 @@ var Gg = ({ request: e, onClose: t }) => {
           },
           showToast: D,
         }),
+        R && q.jsx(HistoricoMesa,{rolls:g,clear:ne,roll:re,notify:D}),
         (0, q.jsx)(Kg, { isMaster: R }),
         (0, q.jsx)(`div`, {
           className: `toast ${y ? `is-visible` : ``}`,

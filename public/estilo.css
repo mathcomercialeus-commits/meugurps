@@ -1255,3 +1255,8 @@ textarea.conduta-texto {
  .gm-filter select{width:100%}
  .gm-head .button{font-size:11px;padding:9px}
 }
+.mesa-toggle{writing-mode:vertical-rl;padding:10px 5px!important}
+.mesa-history{overscroll-behavior:contain;overflow-wrap:anywhere}
+.mesa-history>div{flex-shrink:0}
+.mesa-history[inert]{visibility:hidden}
+@media(max-height:500px){.mesa-history{bottom:5px!important;top:5px!important;z-index:990!important}}
