@@ -1,10 +1,8 @@
 const abas = {
-  Combate: ["atributos", "combate", "manobras"],
-  Perfil: ["retrato", "origem", "social"],
-  Perícias: ["pericias"],
+  Perfil: ["retrato", "origem", "social", "pontos", "desvantagens"],
+  Combate: ["atributos", "combate", "manobras", "armaria", "itens"],
+  "Perícias e Vantagens": ["pericias", "vantagens"],
   Magias: ["magias"],
-  Equipamentos: ["armaria", "itens"],
-  "Traços e XP": ["pontos", "vantagens", "desvantagens"],
   Notas: ["conduta", "notas"],
 };
 
@@ -20,7 +18,7 @@ export function usarLayoutFicha(React, usuario, id) {
       const anterior = sessionStorage.getItem(secao);
       if (Object.hasOwn(abas, anterior)) return anterior;
     } catch {}
-    return "Combate";
+    return "Perfil";
   });
   function alternar() {
     definir(!classica);

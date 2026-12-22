@@ -1310,13 +1310,13 @@ textarea.conduta-texto {
 .ficha-abas .bloco-atributos label{margin:0}
 @media(min-width:1050px){
  .ficha-paineis[data-aba="Perfil"]{grid-template-columns:minmax(245px,.9fr) minmax(200px,1fr) minmax(270px,1.15fr)}
- .ficha-paineis[data-aba="Traços e XP"]{grid-template-columns:minmax(280px,32%) minmax(0,1fr)}
- .bloco-pontos{grid-row:span 2}
+ .ficha-paineis .bloco-desvantagens{grid-column:span 2}
  .ficha-paineis[data-aba="Notas"]{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
  .ficha-abas .bloco-notas textarea{min-height:570px}
 }
 @media(min-width:1350px){
- .ficha-paineis[data-aba="Equipamentos"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ficha-paineis[data-aba="Combate"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ficha-paineis[data-aba="Combate"] > :nth-child(-n+3){grid-column:1/-1}
 }
 @media(max-width:1049px){
  .ficha-abas .bloco-retrato .portrait-box{aspect-ratio:auto;height:340px}
@@ -1329,7 +1329,7 @@ textarea.conduta-texto {
  .ficha-abas .page-heading button.button{flex:1;padding:10px 5px;font-size:11px}
  .ficha-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:3px}
  .ficha-nav button{font-size:11px;padding:11px 0}
- .ficha-nav button:nth-child(5){grid-column:span 2}
+ .ficha-nav button:nth-child(n+3){grid-column:span 2}
  .ficha-abas .panel{padding:13px}
  .ficha-abas .bloco-atributos .attribute-editor{grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:9px}
  .ficha-abas .sheet-item-card{padding:10px}
