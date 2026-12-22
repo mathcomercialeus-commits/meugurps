@@ -1,23 +1,10 @@
-# Hexaedro no Render
+# HEXAEDRO · nova instalação
 
-Esta cópia usa o Supabase do site original. Contas e dados continuam no mesmo serviço. Antes de publicar, confirme que você controla esse projeto e que as regras de acesso estão corretas. Se o projeto estiver indisponível, a tela pode abrir mesmo com o login sem funcionar.
+Esta versão exige um projeto Supabase novo. Não aplique as migrações no projeto original.
 
-## Publicação pelo GitHub
+1. Execute os dois arquivos de supabase/migrations em ordem no SQL Editor. Mantenha a confirmação de e-mail ligada e desative o acesso público aos canais do Realtime.
+2. Preencha public/config.js com a URL e a chave publicável sb_publishable_ do projeto. Nunca inclua chaves secretas. Configure Site URL no Supabase para o endereço do Render.
+3. Publique usando render.yaml no Render. Crie sua conta pelo site e confirme o e-mail.
+4. Em Authentication → Users, confira seu e-mail e copie o UUID. No SQL Editor, execute supabase/mestre.sql substituindo o marcador pelo UUID. Saia e entre de novo.
 
-1. Extraia o ZIP. Crie um repositório privado no GitHub.
-2. Em “Add file” → “Upload files”, envie a pasta public inteira, render.yaml e README.md. Salve em “Commit changes”. Confira se render.yaml e public aparecem juntos na raiz do repositório.
-3. Em https://dashboard.render.com/ escolha “New” → “Blueprint”. Conecte o repositório, confira o site estático e confirme a criação.
-4. Abra o endereço onrender.com gerado. Confira a página inicial e teste com sua própria conta.
-5. No Supabase, em Authentication → URL Configuration, adicione o endereço novo às Redirect URLs para os fluxos de autenticação usados. Preserve o endereço antigo se ainda estiver em uso. Revise o Site URL antes de trocar o destino padrão dos e-mails.
-
-## Configuração manual alternativa
-
-Escolha New → Static Site, conecte o mesmo repositório e deixe Root Directory vazio.
-Use Build Command `test -s public/index.html` e Publish Directory `public`.
-Em Redirects/Rewrites adicione origem `/*`, destino `/index.html`, ação Rewrite.
-
-## Teste local
-
-Execute `python -m http.server 8000 --bind 127.0.0.1 --directory public` na pasta extraída e abra http://127.0.0.1:8000/.
-
-O JavaScript é a versão compilada e formatada. A configuração pública do Supabase está embutida em programa.js. Nunca coloque uma chave secreta ou service_role em public. Um banco independente exige recriar estrutura, políticas, autenticação e migrar dados separadamente.
+O mestre pode gerenciar campanhas e ver todas as fichas. Jogadores veem suas próprias fichas. Campanhas e rolagens são compartilhadas entre as contas autenticadas da mesa. O histórico antigo não é migrado.

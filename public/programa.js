@@ -23058,9 +23058,8 @@ function na(e, t, n, r, i = !1) {
     })
     .join(` | `);
 }
-var ra = `https://qxyjyfknimixzmmefmte.supabase.co`,
-  ia = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4eWp5ZmtuaW1peHptbWVmbXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2ODkxNTksImV4cCI6MjExMDI2NTE1OX0.hniuD_HBrCDIEpiKsnL0gh6tWerZ17BQhkiQMEcZgPQ`,
-  aa = `mathcomercialeus@gmail.com`,
+var ra = window.HEXA_URL || "",
+  ia = window.HEXA_KEY || "",
   oa = !!ra.startsWith(`http`),
   K = oa ? zi(ra, ia) : null,
   sa = Math.random().toString(36).substring(2, 9),
@@ -23071,7 +23070,7 @@ var ra = `https://qxyjyfknimixzmmefmte.supabase.co`,
   la = null;
 if (oa && K)
   try {
-    ((la = K.channel(`mesa-hexaedro-live`)), la.subscribe());
+    ((la = K.channel(`mesa-hexaedro-live`, {config:{private:true}})), la.subscribe());
   } catch (e) {
     console.warn(`Falha ao conectar canal Supabase Realtime:`, e);
   }
@@ -23667,11 +23666,7 @@ var Da = {
                 .maybeSingle();
               e = n;
             } catch {}
-            let n = (t.email || ``).toLowerCase().trim(),
-              r =
-                e?.role === `master` ||
-                n === aa ||
-                n === `ruttcomercialeua@gmail.com`;
+            let r = e?.role === "master";
             return {
               id: t.id,
               email: t.email || ``,
